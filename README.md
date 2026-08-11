@@ -307,25 +307,42 @@ used to guard anything.
 
 ### `compactorV2/` — splitting the two responsibilities
 
-Design only (`SPEC.md`, no code yet). The observation is that a compactor is
-doing two unrelated jobs, and they want opposite deployments:
+Implemented: two binaries (`compactor`, `queryserver`) in one Rust crate, built
+from `SPEC.md`. See `compactorV2/README.md` for the full manual. The observation
+is that a compactor is doing two unrelated jobs, and they want opposite
+deployments:
 
-- **Compactor** — one global, always-on service for *all* tenants. Syncs from Iceberg, downloads parquet, maintains `base`/`delta` under `/data/{client}/...`, runs MAJOR and MINOR on a per-client QoS schedule, keeps `.compactor_state.json` and `.qos_config.json`. Small API: `POST /sync/{client}`, `POST /compact/{client}`, `GET /status/{client}`, `GET /clients`.
-- **Query Server** — **ephemeral and per-client**. Starts in <300 ms by registering views (not loading tables) over files the compactor already organized, serves HTTP + Flight, and terminates on idle timeout. Three lifecycle models: per-burst with a warm window (default), pre-warmed from the QoS `peak_hours`/`query_schedule`, or always-on for hesabimstb-scale tenants.
+- **Compactor** — one global, always-on service for *all* tenants. Syncs from Iceberg, downloads parquet, maintains `base`/`delta` under `/data/{client}/...`, runs MAJOR and MINOR on a per-client QoS schedule, keeps `.compactor_state.json` and `.qos_config.json`. Admin API: `POST /sync/{client}`, `POST /compact/{client}`, `GET /status/{client}`, `GET /clients`, `PUT /qos/{client}`. Tenants are discovered from the filesystem, so adding one needs no restart; a semaphore plus (priority, staleness) ordering keeps 100s of them fair on one box.
+- **Query Server** — **per-client**, in four run modes: (1) one-shot local views (no Polaris, no S3, 20GB, memory profiled), (2) always-up local views, (3) always-up DuckDB tables, (4) one-shot straight through MinIO as the uncompacted merge-on-read baseline. Modes 2/3 serve NDJSON + Arrow IPC, reload on demand, and scale to zero on an idle timeout.
 
-The two communicate through the filesystem, with an optional HTTP reload signal
-after compaction; the query server keeps working if the compactor is down, just
-on staler data. Freshness (`low`/`normal`/`high`) and a **performance tier** both
-become QoS knobs, and the tier is exactly the V4-vs-V3.2 trade above: Premium =
-V4 tables at 20 GB+ for 2-3s queries, Standard = V3.2 views at 8-12 GB for 4-5s,
-Economy = V3.2 at 4 GB for 8-10s. The stated budget is 5-10s per query, cold
-6-12s, warm 1-4s.
+The two communicate only through the filesystem, so the query server keeps
+working if the compactor is down. Freshness (`low`/`normal`/`high`) and a
+**performance tier** are QoS knobs, the tier being exactly the V4-vs-V3.2 trade
+above: Premium = tables at 20GB for 2-3s queries, Standard = views at 12GB for
+4-5s, Economy = views at 4GB for 8-10s.
 
-Phased: split the monolith → multi-tenant QoS → scale-to-zero query servers
-(Knative/KEDA) → query-pattern profiling, predictive pre-warming, tiered storage.
-Open questions are listed honestly at the end of the spec: where compactor state
-lives, authentication, SLA monitoring, behavior when the compactor is down, and
-the cost model.
+**Memory tracing** is the feature the multi-tenant cost model needs: every query
+records a peak from two independent sources (process RSS sampled every 10ms, and
+DuckDB's own `duckdb_memory()` sampled through a second connection handle so the
+reading happens *during* the query rather than after its buffers are freed). One
+`[query-metrics]` line per query, plus response headers and a concurrency
+estimate, answers "how many tenants fit on this box".
+
+Implementing it surfaced three silent bugs inherited from the monolith's logic,
+all now fixed and regression-tested: merge-on-read reconstruction double-counted
+updated rows and permanently deleted any key that was deleted then re-inserted;
+`MAJOR` silently dropped every base row because a relative symlink was computed
+against a non-canonicalized path (macOS `/tmp` → `/private/tmp`), leaving a link
+that resolved to nothing and was therefore invisible to `read_parquet`; and
+`hive_partitioning=true` on a single-partition path aborts DuckDB 1.5.5 with an
+assertion failure in its stats merge. Details in `compactorV2/README.md`.
+
+Phased in the spec: split the monolith → multi-tenant QoS → scale-to-zero query
+servers (Knative/KEDA) → query-pattern profiling, predictive pre-warming, tiered
+storage. Phases 1-3 are implemented; phase 4 is recorded in the QoS file
+(`peak_hours`, `common_filters`) but not acted on. Open questions are listed
+honestly at the end of the spec: where compactor state lives, authentication,
+SLA monitoring, behavior when the compactor is down, and the cost model.
 
 ---
 
@@ -335,4 +352,5 @@ the cost model.
 2. `poc/README.md` — the full operational manual for the ingestion stack.
 3. `poc/scripts/run.py` docstrings and `poc/flink-sql/02_create_tables.sql` — the partitioning and checkpointing reasoning.
 4. `compactor/COMPACTION_SPEC.md` → `compactor/ARCHITECTURE_REVIEW.md` → `compactorV2/SPEC.md` — how the serving design arrived where it did.
-5. `compactor_rust/README.md` — the current, cleanest implementation.
+5. `compactor_rust/README.md` — the cleanest monolith implementation.
+6. `compactorV2/README.md` — the split: two services, four query-server modes, memory tracing.
