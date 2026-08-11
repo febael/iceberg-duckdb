@@ -98,5 +98,5 @@ Thumbs.db
 *.bak
 
 # MongoDB dumps
-mongo-dump/
-mongo-dump-rehearsal/
+mongo-dump/*
+mongo-dump-rehearsal/*
