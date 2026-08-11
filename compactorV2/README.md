@@ -193,6 +193,27 @@ POST /reload          re-register views / reload tables from disk
 POST /shutdown        graceful exit, for a draining pod
 ```
 
+Arrow Flight (gRPC) runs alongside on `server.flight_port` (8815), because
+SPEC §2 lists the query server's job as "Listen for queries (HTTP + Flight)".
+The ticket is the raw SQL string, matching the monolith's convention, so
+`compactor/repl.py --flight` and `compactor/benchmark.py` work unchanged --
+verified by running the unmodified `benchmark.py` against this server and
+confirming both transports return identical row counts. `--no-flight` disables
+it. `DoGet`, `GetFlightInfo` and `GetSchema` are implemented;
+`DoPut`/`DoExchange` are deliberately not, since the query server is read-only
+and writes go through the compactor.
+
+`GetFlightInfo` is worth a note: it returns the schema via
+`FlightInfo::try_with_schema`, not by stuffing a `FlightData` header into the
+`schema` field as the C++ monolith and `compactor_rust` both do. That field
+wants a bare schema flatbuffer, and the monolith's encoding makes pyarrow raise
+`Invalid flatbuffers message` -- which is very likely why `benchmark.py` skips
+`GetFlightInfo` and calls `do_get` with the SQL directly. It also probes the
+schema with a `LIMIT 0` wrapper instead of running the query and discarding the
+rows, so the normal Flight sequence doesn't execute the query twice. Flight shares the surface, the concurrency gate, the idle timer and the
+memory accounting with HTTP: a per-protocol gate would let a client double the
+intended concurrency by using both ports.
+
 NDJSON is **genuinely streamed**: the query runs on a dedicated thread pushing
 64KB chunks through a bounded channel that the response body drains. The bound
 is load-bearing. An unbounded channel would let a fast query feeding a slow
@@ -307,11 +328,64 @@ cd ../compactorV2
   --mode oneshot-local-views --no-rows --repeat 2 --sql "select count(*) from users"
 ```
 
-## Four real bugs this implementation found and fixed
+## Concurrent compaction safety
 
-The first three exist in the monolith's logic and are silent: none produces an
-error, all three produce wrong answers or lost data. The fourth was only
-reachable once a live Polaris was running.
+`tests/concurrent_safety.py` answers the question the whole compact-while-serving
+design rests on, and which was previously only *asserted in a comment*: can a
+query observe an inconsistent file set while MAJOR rewrites underneath it?
+
+It hammers a tenant with fresh one-shot query servers (each re-globs, so each is
+a fresh chance to land inside a swap window) while MAJOR rewrites the same
+partitions ~16 times per second -- roughly **65,000x** the shipped default
+cadence of one MAJOR per hour. Every staged file's keys already exist in base, so
+the correct count never changes and any deviation is unambiguous.
+
+It found three real bugs, in decreasing order of nastiness. Latest state:
+**5 consecutive runs, 3,016 queries, ZERO wrong counts, 4 transient errors
+(0.13%)** across ~4,060 concurrent MAJOR rewrites.
+
+**1. A partial glob silently dropped a quarter of the table.**
+`scan_table_structure` included a file class if *any* partition had it, but
+`*/current/delta.parquet` expands to only the partitions that have one, and
+DuckDB errors only on a **zero**-match glob -- a partial match is a silent
+subset. With 3 of 4 partitions holding a delta mid-compaction, a query counted 3
+partitions of delta against 4 of base and returned 150,000 where 200,000 was
+correct. No error anywhere. This is the worst class of bug the project can have:
+a wrong number that looks right. Fixed by requiring a class to be present in
+*every* partition before it can be globbed (`incoming/` keeps "any" semantics,
+because it is additive per partition and can only under-report freshness, never
+lose committed rows).
+
+**2. The `current` symlink swap was not atomic.** `remove_file` then `symlink`
+leaves a window where `current` does not exist, so a concurrent glob matched
+fewer partitions -- again silently short. Both the C++ monolith and
+`compactor_rust` do it this way. Fixed with `rename(2)` over the existing path,
+which is atomic on POSIX: a reader sees the old target or the new one, never
+absence.
+
+**3. Superseded versions were deleted while readers were still in them.** The
+comment claimed the swap made the old version "unreachable by a new query",
+which is true and irrelevant: a query that *already* resolved the glob is still
+reading those files. Deleting immediately produced 120 failures in 794 queries
+(`IO Error: Cannot open file .../base.parquet`). Fixed with a 5-minute reader
+grace period before reclamation, sized at ~30x the slowest query measured on the
+real tenant (10.1s). Notably this bug produced **zero** wrong counts, which is
+the atomic-swap property doing exactly its job: correctness held, liveness did
+not.
+
+Two retry layers close the residual scan-then-use gap, which no amount of
+pre-checking can eliminate (any check is stale the moment it returns): surface
+preparation and query execution each retry up to 3 times over ~150ms, but only
+for narrowly-matched missing-file errors under the tenant tree, and only before
+any byte has reached the client. A genuinely broken tenant still fails fast with
+its real error.
+
+## Four more bugs this implementation found and fixed
+
+These are separate from the three concurrency bugs above. The first three exist
+in the monolith's logic and are silent: none produces an error, all three
+produce wrong answers or lost data. The fourth was only reachable once a live
+Polaris was running.
 
 **1. Merge-on-read reconstruction was wrong twice.** The monolith unioned
 `base + delta` and anti-joined the delete keys. That double-counts every
@@ -372,8 +446,11 @@ cargo clippy --all-targets    # clean, no warnings
 # end-to-end against a live catalog: 26 checks, one per requirement
 cd ../poc && python3 scripts/bring_up_catalog.py
 cd ../compactorV2 && cargo build --release
-python3 tests/acceptance.py            # ~12.5 GB download, ~7 min
+python3 tests/acceptance.py            # ~12.5 GB download, ~10 min
 python3 tests/acceptance.py --table users   # half the download
+
+# the concurrency race, runnable alone while iterating on it
+python3 tests/concurrent_safety.py --seconds 60
 ```
 
 `tests/acceptance.py` is the whole-system feedback loop, and it is the artifact
@@ -382,7 +459,9 @@ catalog's own `total-records`, read from Polaris over REST -- an external
 authority neither service can influence, which is what makes agreement
 meaningful. Every requirement maps to one `REQ-*` line with a verdict, and a
 requirement with no runnable check reports SKIP with the reason rather than
-passing quietly. Last run: **26 passed, 0 failed, 2 skipped**.
+passing quietly. Last run: **28 passed, 0 failed, 2 skipped** (including
+`REQ-FLIGHT`, `REQ-COMPAT` for the unmodified Python tooling, and `REQ-SAFE`
+which delegates to `concurrent_safety.py`).
 
 It was written after the implementation and immediately found two things
 incremental testing had missed -- both bugs in the *checks*, which is its own
@@ -410,7 +489,6 @@ only exists while the query runs.
 - **`events` is untested with real data.** The live catalog's `events` table has no snapshots (the CDC replay was never run here), so the append-only path -- the one where a primary-key dedup would be actively wrong -- is covered only by unit tests and synthetic fixtures, not by 76M real rows like `users`.
 - **No delete files were exercised at real scale.** The catalog's current snapshot reports `total-delete-files: 0`, because the Flink CDC replay that generates equality deletes was not run. The delete-application and generation-gating logic is verified against synthetic fixtures with ground truth, not against real merge-on-read pressure -- which is the workload compaction exists for.
 - **`MAJOR` does not commit back to Iceberg.** It reorganizes local parquet only. The monolith's RECON phase was an unimplemented stub and was not carried forward; committing compaction results back to the catalog is the PoC's `CompactTable.java`, not this.
-- **No Arrow Flight server.** The HTTP API serves Arrow IPC via `Accept`, which covers the same wire format; a Flight endpoint would be additive.
 - **`peak_hours`/`query_schedule`/`common_filters` are recorded, not acted on** (SPEC §7 pre-warming, pre-sorting, tiered storage).
 - **Primary keys are hardcoded per table name** (`users`→`user_id`, `installations`→`iid`, `events`→none), as in the monolith. They cannot come from Iceberg here, because the local parquet copies carry no such metadata and the local one-shot modes are forbidden from calling Polaris. A per-tenant override belongs in the QoS file once a second tenant shape appears.
 - **No authentication on either API**, and SPEC §9's open questions (state store, auth, SLA monitoring, cost model) are unanswered.

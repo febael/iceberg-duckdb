@@ -23,6 +23,39 @@ use super::modes::QuerySurface;
 /// queries) while costing one cheap syscall per tick.
 pub const SAMPLE_INTERVAL: Duration = Duration::from_millis(10);
 
+/// Whether an error is a concurrent-compaction artifact rather than a real
+/// problem with the query.
+///
+/// A view built by `prepare` captures a file list. If a MAJOR then folds
+/// `delta.parquet` into a new base and retires the old version, the view's list
+/// names a file that no longer exists and DuckDB reports an IO error the moment
+/// the query runs. The SQL is fine; the surface is stale.
+///
+/// Matched on the message because DuckDB surfaces these as generic IO errors
+/// with no distinguishable code. The match is kept deliberately narrow -- only
+/// missing-file phrasings against a path under the tenant tree -- so a genuine
+/// permissions or corruption error is NOT silently retried into looking like a
+/// transient blip.
+pub fn is_stale_surface_error(msg: &str) -> bool {
+    let missing = msg.contains("No such file or directory")
+        || msg.contains("No files found that match the pattern");
+    // `current/` appears in every path the compactor publishes, and in none of
+    // the paths a user's own SQL could name in this deployment.
+    missing && msg.contains("current/")
+}
+
+/// How many times to re-run a query whose surface went stale mid-flight, and
+/// how long to wait. Same reasoning as `modes::PREPARE_ATTEMPTS`: the state
+/// converges immediately, so a short retry closes a window that no amount of
+/// pre-checking can.
+///
+/// A caller that has already streamed bytes cannot be retried (the client has
+/// seen a partial response), so the retry only applies before the first batch
+/// is written -- which is where these errors occur anyway, since DuckDB opens
+/// the files during execution setup.
+const QUERY_ATTEMPTS: u32 = 3;
+const QUERY_RETRY_DELAY: Duration = Duration::from_millis(50);
+
 pub struct QueryOutcome {
     pub rows: usize,
     pub batches: usize,
@@ -59,6 +92,41 @@ pub fn run_ndjson<W: Write>(
     out: &mut W,
     include_meta: bool,
 ) -> Result<QueryOutcome> {
+    for attempt in 1..=QUERY_ATTEMPTS {
+        // `wrote_any` is the correctness guard on retrying: once a byte has
+        // reached the caller's writer, re-running the query would append a
+        // second copy of the results to a response that already began. These
+        // errors happen during DuckDB's execution setup, before any batch is
+        // produced, so in practice the guard almost never blocks a retry -- but
+        // being wrong here would corrupt output rather than merely fail.
+        let mut wrote_any = false;
+        match run_ndjson_once(surface, sql, out, include_meta, &mut wrote_any) {
+            Ok(outcome) => return Ok(outcome),
+            Err(e) => {
+                let msg = e.to_string();
+                let retryable =
+                    attempt < QUERY_ATTEMPTS && !wrote_any && is_stale_surface_error(&msg);
+                if !retryable {
+                    return Err(e);
+                }
+                log(&format!(
+                    "[QUERY] retrying after a concurrent compaction retired a file the view \
+                     referenced (attempt {attempt}): {msg}"
+                ));
+                std::thread::sleep(QUERY_RETRY_DELAY);
+            }
+        }
+    }
+    unreachable!("loop returns on the final attempt")
+}
+
+fn run_ndjson_once<W: Write>(
+    surface: &QuerySurface,
+    sql: &str,
+    out: &mut W,
+    include_meta: bool,
+    wrote_any: &mut bool,
+) -> Result<QueryOutcome> {
     let engine = surface.engine.clone();
     let analysis = engine.analyze_streamability(sql);
 
@@ -94,10 +162,12 @@ pub fn run_ndjson<W: Write>(
             });
             writeln!(out, "{meta}")?;
             wrote_meta = true;
+            *wrote_any = true;
         }
         rows += batch.num_rows();
         batches += 1;
         write_batch_ndjson(&batch, out)?;
+        *wrote_any = true;
         Ok(())
     });
 

@@ -149,34 +149,93 @@ impl TableStructure {
     }
 }
 
-/// Scan a table directory for which file classes are present under any
-/// partition's `current/` (plus whether any `incoming/` holds parquet).
+/// Scan a table directory to decide which file classes a glob may safely
+/// include.
+///
+/// # Why `base` and `delta` require EVERY partition to have them
+///
+/// A pattern like `<table>/*/current/delta.parquet` expands to exactly the
+/// partitions that have a delta *right now*. DuckDB raises an error only when a
+/// pattern matches **zero** files; a pattern matching *some* is a silent
+/// subset. So "any partition has a delta" is the wrong test: with 4 partitions
+/// where 3 have deltas, the delta pattern contributes 3 partitions' worth of
+/// rows while the base pattern contributes 4, and the result is a plausible
+/// number that is simply wrong.
+///
+/// That is not hypothetical. `tests/concurrent_safety.py` caught it as a count
+/// of 150,000 against a true 200,000 -- exactly one partition of four missing --
+/// while MAJOR was retiring deltas partition by partition. It survived three
+/// earlier runs of the same test before appearing, which is what a narrow race
+/// looks like.
+///
+/// Requiring universality makes the glob all-or-nothing: either every partition
+/// contributes a delta or none does, and the answer is correct in both cases
+/// (a partition mid-compaction has already folded its delta into its base, so
+/// dropping the delta class loses no rows -- it only loses freshness, briefly).
+///
+/// `has_incoming` keeps "any" semantics on purpose: `incoming/*.parquet` is
+/// extra, unmerged data that is *additive* per partition, never a substitute
+/// for rows counted elsewhere, so a partial match under-reports freshness
+/// rather than losing committed rows.
 pub fn scan_table_structure(table_dir: &Path) -> TableStructure {
-    let mut s = TableStructure::default();
     let Ok(entries) = std::fs::read_dir(table_dir) else {
-        return s;
+        return TableStructure::default();
     };
+
+    let mut partitions = 0usize;
+    let mut with_base = 0usize;
+    let mut with_delta = 0usize;
+    let mut with_deletes = 0usize;
+    let mut any_incoming = false;
+
     for partition in entries.flatten() {
         let path = partition.path();
         if !path.is_dir() {
             continue;
         }
-        let current = path.join("current");
-        if let Ok(files) = std::fs::read_dir(&current) {
-            for f in files.flatten() {
-                match f.file_name().to_str() {
-                    Some("base.parquet") => s.has_base = true,
-                    Some("delta.parquet") => s.has_delta = true,
-                    Some("deletes.parquet") => s.has_deletes = true,
-                    _ => {}
-                }
-            }
+        let Some(name) = partition.file_name().to_str().map(str::to_string) else {
+            continue;
+        };
+        // Only `key=value` directories are partitions; version dirs and
+        // bookkeeping are not, and counting them would make universality
+        // impossible to satisfy.
+        if !name.contains('=') {
+            continue;
         }
-        if !s.has_incoming && dir_has_parquet(&path.join("incoming")) {
-            s.has_incoming = true;
+        partitions += 1;
+
+        let current = path.join("current");
+        // `exists()` follows the symlink, which is what a reader does too.
+        if current.join("base.parquet").exists() {
+            with_base += 1;
+        }
+        if current.join("delta.parquet").exists() {
+            with_delta += 1;
+        }
+        if current.join("deletes.parquet").exists() {
+            with_deletes += 1;
+        }
+        if !any_incoming && dir_has_parquet(&path.join("incoming")) {
+            any_incoming = true;
         }
     }
-    s
+
+    if partitions == 0 {
+        return TableStructure::default();
+    }
+
+    TableStructure {
+        has_base: with_base == partitions,
+        has_delta: with_delta == partitions,
+        // Deletes are an anti-join, so a partial match cannot invent or lose
+        // committed rows -- it can only under-apply deletions for one partition
+        // for a moment. Universality is still required, because an anti-join
+        // that silently covers a subset is a correctness surprise, and the
+        // all-or-nothing rule is easier to reason about than a per-class
+        // exception.
+        has_deletes: with_deletes == partitions,
+        has_incoming: any_incoming,
+    }
 }
 
 pub fn dir_has_parquet(dir: &Path) -> bool {
@@ -541,6 +600,79 @@ mod tests {
         let pats = read_patterns(&table, Freshness::Normal, s);
         assert_eq!(pats.len(), 1);
         assert!(!pats[0].contains("delta"));
+        std::fs::remove_dir_all(&root).ok();
+    }
+
+    #[test]
+    fn a_class_present_in_only_some_partitions_is_excluded() {
+        // The silent-row-loss regression: `*/current/delta.parquet` expands to
+        // only the partitions that have a delta, and DuckDB does not consider a
+        // partial glob match an error. Including the class when 3 of 4
+        // partitions have it would count 3 partitions of delta against 4 of
+        // base. Caught in the wild by tests/concurrent_safety.py as 150,000
+        // rows where 200,000 was correct.
+        let root = scratch("partial-class");
+        let table = root.join("users");
+        for p in 0..4 {
+            let cur = table.join(format!("slot_bucket={p}")).join("current");
+            touch(&cur.join("base.parquet"));
+            // Only 3 of the 4 get a delta.
+            if p < 3 {
+                touch(&cur.join("delta.parquet"));
+            }
+        }
+
+        let s = scan_table_structure(&table);
+        assert!(s.has_base, "all four partitions have a base");
+        assert!(
+            !s.has_delta,
+            "delta must be excluded while only 3 of 4 partitions have one"
+        );
+
+        let pats = read_patterns(&table, Freshness::Normal, s);
+        assert_eq!(pats.len(), 1, "only the base pattern is safe here: {pats:?}");
+        assert!(pats[0].contains("base.parquet"));
+
+        // Once the fourth partition catches up, the class becomes usable.
+        touch(&table.join("slot_bucket=3").join("current").join("delta.parquet"));
+        let s = scan_table_structure(&table);
+        assert!(s.has_delta, "delta is safe once every partition has one");
+        assert_eq!(read_patterns(&table, Freshness::Normal, s).len(), 2);
+
+        std::fs::remove_dir_all(&root).ok();
+    }
+
+    #[test]
+    fn incoming_keeps_any_semantics() {
+        // incoming/* is additive per partition, never a substitute for rows
+        // counted elsewhere, so a partial match under-reports freshness rather
+        // than losing committed rows -- and requiring universality would make
+        // freshness=high useless in the common case where one partition happens
+        // to have new files.
+        let root = scratch("incoming-any");
+        let table = root.join("users");
+        for p in 0..3 {
+            touch(&table.join(format!("slot_bucket={p}")).join("current").join("base.parquet"));
+        }
+        touch(&table.join("slot_bucket=0").join("incoming").join("new.parquet"));
+        let s = scan_table_structure(&table);
+        assert!(s.has_incoming, "one partition with incoming files is enough");
+        assert_eq!(read_patterns(&table, Freshness::High, s).len(), 2);
+        std::fs::remove_dir_all(&root).ok();
+    }
+
+    #[test]
+    fn version_directories_are_not_counted_as_partitions() {
+        // Universality is only satisfiable if the denominator counts partitions
+        // and nothing else; a stray `v00001M` at table level must not make it
+        // permanently unreachable.
+        let root = scratch("denominator");
+        let table = root.join("users");
+        touch(&table.join("slot_bucket=0").join("current").join("base.parquet"));
+        std::fs::create_dir_all(table.join("v00001M")).unwrap();
+        std::fs::create_dir_all(table.join("archived")).unwrap();
+        let s = scan_table_structure(&table);
+        assert!(s.has_base, "the non-partition directories must be ignored");
         std::fs::remove_dir_all(&root).ok();
     }
 

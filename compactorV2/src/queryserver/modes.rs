@@ -177,12 +177,73 @@ pub struct QuerySurface {
     pub catalog_schema: Option<String>,
 }
 
+/// How many times to rebuild the query surface when a concurrent compaction
+/// invalidates it, and how long to wait between attempts.
+///
+/// There is an unavoidable gap between *scanning* the directory to decide which
+/// file classes exist and *using* the resulting `read_parquet` list: a MAJOR
+/// that lands in between can remove the `delta.parquet` the scan just saw
+/// (having folded it into a new base), and DuckDB fails the whole call when one
+/// glob in a list matches nothing.
+///
+/// This cannot be closed by scanning more carefully -- any check is stale the
+/// moment it returns -- so it is closed by retrying, which works because the
+/// filesystem converges immediately: the compaction that invalidated the scan
+/// has already published its result, so the next scan sees a consistent state.
+/// Measured with ~800 concurrent queries against ~970 partition rewrites
+/// (`tests/concurrent_safety.py`), unretried preparation failed ~7% of the
+/// time; the failures were transient, never wrong answers.
+///
+/// Three attempts over ~150ms, not more: a genuinely broken tenant (no data at
+/// all) must still fail fast with its real error rather than hanging for a
+/// second first.
+const PREPARE_ATTEMPTS: u32 = 3;
+const PREPARE_RETRY_DELAY: std::time::Duration = std::time::Duration::from_millis(50);
+
 /// Build the query surface for `mode`.
 ///
 /// Every mode's setup is here rather than spread across the binary so the
 /// differences between them are readable side by side; they are subtle and
 /// each one is a deliberate decision.
 pub fn prepare(
+    mode: RunMode,
+    client: &str,
+    service: &ServiceConfig,
+    qos: &TenantQos,
+    memory_limit_override: Option<&str>,
+    freshness_override: Option<Freshness>,
+) -> Result<QuerySurface> {
+    let mut last_err = None;
+    for attempt in 1..=PREPARE_ATTEMPTS {
+        match prepare_once(mode, client, service, qos, memory_limit_override, freshness_override) {
+            Ok(surface) => {
+                if attempt > 1 {
+                    log(&format!(
+                        "[PREPARE] succeeded on attempt {attempt} (a concurrent compaction \
+                         invalidated the earlier scan)"
+                    ));
+                }
+                return Ok(surface);
+            }
+            Err(e) => {
+                // Only retry a failure that a concurrent compaction could have
+                // caused. A genuinely misconfigured tenant (wrong data root, no
+                // data at all) must fail immediately with its real error rather
+                // than after 150ms of pointless waiting.
+                let retryable = attempt < PREPARE_ATTEMPTS
+                    && crate::queryserver::exec::is_stale_surface_error(&e.to_string());
+                last_err = Some(e);
+                if !retryable {
+                    break;
+                }
+                std::thread::sleep(PREPARE_RETRY_DELAY);
+            }
+        }
+    }
+    Err(last_err.expect("at least one attempt ran"))
+}
+
+fn prepare_once(
     mode: RunMode,
     client: &str,
     service: &ServiceConfig,
@@ -290,6 +351,7 @@ fn register_views(
         ));
     }
 
+    let mut first_error: Option<String> = None;
     for table in tables {
         let table_dir = layout.table_dir(&table);
         match table_select_sql(&table_dir, &table, freshness) {
@@ -302,6 +364,15 @@ fn register_views(
                         // a tenant mid-first-sync legitimately has some
                         // tables ready and some not.
                         log(&format!("[VIEW] {table}: registration failed: {e}"));
+                        // ...but the reason is kept, because `prepare`'s caller
+                        // needs it to tell a transient
+                        // concurrent-compaction failure (retryable) from a
+                        // genuinely broken tenant (not). Swallowing it into a
+                        // generic "no table could be registered" made every such
+                        // failure look permanent, which defeated the retry.
+                        if first_error.is_none() {
+                            first_error = Some(e.to_string());
+                        }
                         report.tables_skipped.push(table);
                     }
                 }
@@ -317,6 +388,13 @@ fn register_views(
     }
 
     if report.tables_registered.is_empty() {
+        if let Some(cause) = first_error {
+            return Err(anyhow!(
+                "no table could be registered for client {:?} (freshness={}): {cause}",
+                layout.client,
+                freshness.as_str()
+            ));
+        }
         return Err(anyhow!(
             "no table could be registered for client {:?} (freshness={}) - \
              the compactor has not produced a base.parquet yet",

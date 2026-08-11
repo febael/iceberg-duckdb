@@ -313,7 +313,7 @@ is that a compactor is doing two unrelated jobs, and they want opposite
 deployments:
 
 - **Compactor** — one global, always-on service for *all* tenants. Syncs from Iceberg, downloads parquet, maintains `base`/`delta` under `/data/{client}/...`, runs MAJOR and MINOR on a per-client QoS schedule, keeps `.compactor_state.json` and `.qos_config.json`. Admin API: `POST /sync/{client}`, `POST /compact/{client}`, `GET /status/{client}`, `GET /clients`, `PUT /qos/{client}`. Tenants are discovered from the filesystem, so adding one needs no restart; a semaphore plus (priority, staleness) ordering keeps 100s of them fair on one box.
-- **Query Server** — **per-client**, in four run modes: (1) one-shot local views (no Polaris, no S3, 20GB, memory profiled), (2) always-up local views, (3) always-up DuckDB tables, (4) one-shot straight through MinIO as the uncompacted merge-on-read baseline. Modes 2/3 serve NDJSON + Arrow IPC, reload on demand, and scale to zero on an idle timeout.
+- **Query Server** — **per-client**, in four run modes: (1) one-shot local views (no Polaris, no S3, 20GB, memory profiled), (2) always-up local views, (3) always-up DuckDB tables, (4) one-shot straight through MinIO as the uncompacted merge-on-read baseline. Modes 2/3 serve NDJSON, Arrow IPC and Arrow Flight (gRPC, as SPEC §2 requires), reload on demand, and scale to zero on an idle timeout. The unmodified `compactor/repl.py --flight` and `compactor/benchmark.py` work against it.
 
 The two communicate only through the filesystem, so the query server keeps
 working if the compactor is down. Freshness (`low`/`normal`/`high`) and a
@@ -333,8 +333,18 @@ counts exactly (76,203,621 users and 76,959,430 installations), and the targetin
 join across both is 3.4x faster on the compacted local copy than straight through
 MinIO (3005ms vs 10106ms) for a byte-identical answer.
 
-Implementing it surfaced four real bugs, three inherited from the monolith's logic,
-all now fixed and regression-tested: merge-on-read reconstruction double-counted
+Implementing it surfaced seven real bugs. Three were concurrency races found by
+`tests/concurrent_safety.py`, which drives ~65,000x the shipped compaction
+cadence against a stream of live queries: a partial glob silently dropped a
+quarter of the table (150,000 rows where 200,000 was correct, no error raised),
+the `current` symlink swap was not atomic (`remove_file` + `symlink` leaves a
+window where it does not exist, so a glob matched fewer partitions), and
+superseded versions were deleted while readers were still inside them (120
+failures in 794 queries). All three are now fixed and the test passes 5/5 runs
+with 3,016 queries and zero wrong counts.
+
+The other four are also fixed and regression-tested. Three are inherited from the
+monolith's logic: merge-on-read reconstruction double-counted
 updated rows and permanently deleted any key that was deleted then re-inserted;
 `MAJOR` silently dropped every base row because a relative symlink was computed
 against a non-canonicalized path (macOS `/tmp` → `/private/tmp`), leaving a link

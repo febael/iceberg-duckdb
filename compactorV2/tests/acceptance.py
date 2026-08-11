@@ -36,6 +36,9 @@ reason, never as a pass.
     REQ-FRESH      low/normal/high select different file sets
     REQ-NDJSON     streamed NDJSON with metadata
     REQ-ARROW      Arrow IPC on the same endpoint
+    REQ-FLIGHT     Arrow Flight (gRPC), which SPEC 2 lists alongside HTTP
+    REQ-COMPAT     the existing compactor/*.py tooling works unchanged
+    REQ-SAFE       no wrong answers while compaction swaps current/ underneath
     REQ-RELOAD     surface rebuilt from disk without a restart
     REQ-GATE       over-limit concurrency is rejected, not queued
     REQ-IDLE       scale-to-zero on an idle timeout
@@ -150,12 +153,22 @@ def http_json(url, body=None, headers=None, timeout=600, method=None, raw=False)
         return (payload, dict(r.headers)) if raw else json.loads(payload)
 
 
-def ndjson_post(url, sql, timeout=900, accept=None):
-    """POST /query, returning (data_rows, meta, stats, headers)."""
+def ndjson_post(url, sql, timeout=900, accept=None, want_stats=False):
+    """POST /query, returning (data_rows, meta, stats, headers).
+
+    `want_stats` is explicit because the server only appends the `_stats`
+    trailer when asked: emitting it unconditionally made the pre-existing
+    `compactor/benchmark.py` count it as a data row and report a permanent
+    ROW MISMATCH (see `QueryRequest::stats`). A check that silently relied on
+    the old default would be testing a compatibility bug.
+    """
     h = {"Content-Type": "application/json"}
     if accept:
         h["Accept"] = accept
-    req = urllib.request.Request(url, data=json.dumps({"sql": sql}).encode(), headers=h)
+    body = {"sql": sql}
+    if want_stats:
+        body["stats"] = True
+    req = urllib.request.Request(url, data=json.dumps(body).encode(), headers=h)
     with urllib.request.urlopen(req, timeout=timeout) as r:
         headers = dict(r.headers)
         body = r.read()
@@ -267,6 +280,11 @@ def main():
     base_cfg = json.load(open(REPO / "compactor/config.json"))
     base_cfg["data_root"] = str(root)
     base_cfg["iceberg"]["tables"] = live
+    # Non-default ports throughout, so a running dev server can't be mistaken
+    # for the one under test.
+    base_cfg.setdefault("server", {})
+    base_cfg["server"]["http_port"] = 19101
+    base_cfg["server"]["flight_port"] = 19115
     cfg_path = str(root.parent / "config.json")
     json.dump(base_cfg, open(cfg_path, "w"), indent=2)
 
@@ -331,19 +349,32 @@ def main():
         # ---- REQ-NDJSON / REQ-ARROW / REQ-MEMTRACE / REQ-CONCURR ----
         print("\n-- REQ-NDJSON / REQ-ARROW / REQ-MEMTRACE / REQ-CONCURR --")
         heavy = (f"select count(*) n, count(distinct user_id) u from {live[0]}")
-        rows, meta, stats, headers = ndjson_post(s2.url("/query"), heavy)
-        ok = bool(meta and meta.get("columns") and stats and stats.get("rows") == 1)
+        rows, meta, stats, headers = ndjson_post(s2.url("/query"), heavy, want_stats=True)
+        # Two properties in one check: the metadata contract, and that the
+        # `_stats` trailer is strictly opt-in. The second is a compatibility
+        # requirement, not a preference -- the pre-existing benchmark.py counts
+        # any non-_meta/_error line as a data row.
+        d_rows, d_meta, d_stats, _ = ndjson_post(
+            s2.url("/query"), f"select user_id from {live[0]} limit 3")
+        default_clean = d_stats is None and len(d_rows) == 3 and bool(d_meta)
+        ok = bool(meta and meta.get("columns") and stats and stats.get("rows") == 1) \
+            and default_clean
         record("REQ-NDJSON", "PASS" if ok else "FAIL",
-               f"_meta columns={meta.get('columns') if meta else None}, "
-               f"_stats rows={stats.get('rows') if stats else None}")
+               f"_meta columns={meta.get('columns') if meta else None}; "
+               f"opt-in _stats rows={stats.get('rows') if stats else None}; "
+               f"default response has no _stats trailer: {default_clean} "
+               f"({len(d_rows)} data rows)")
 
         mem = (stats or {}).get("memory", {})
         rss, ddb = mem.get("rss_spike_bytes"), mem.get("duckdb_peak_bytes")
         sampled = mem.get("well_sampled")
         two_sources = bool(rss and ddb and rss > 0 and ddb > 0)
-        record("REQ-MEMTRACE", "PASS" if two_sources and sampled else "FAIL",
-               f"rss_spike={rss/2**30:.2f} GB, duckdb_peak={ddb/2**30:.2f} GB, "
-               f"samples={mem.get('samples')}, well_sampled={sampled}")
+        if two_sources:
+            detail = (f"rss_spike={rss / 2**30:.2f} GB, duckdb_peak={ddb / 2**30:.2f} GB, "
+                      f"samples={mem.get('samples')}, well_sampled={sampled}")
+        else:
+            detail = f"missing one of the two sources: rss_spike={rss}, duckdb_peak={ddb}"
+        record("REQ-MEMTRACE", "PASS" if two_sources and sampled else "FAIL", detail)
 
         st = http_json(s2.url("/stats"))
         est = st.get("estimated_concurrent_queries")
@@ -366,6 +397,87 @@ def main():
             arrow_ok = ah.get("content-type", "").startswith("application/vnd.apache.arrow")
         record("REQ-ARROW", "PASS" if arrow_ok else "FAIL", detail)
 
+        # ---- REQ-FLIGHT: the gRPC surface SPEC 2 requires ----
+        print("\n-- REQ-FLIGHT / REQ-COMPAT --")
+        try:
+            import pyarrow.flight as flight
+
+            fc = flight.connect(f"grpc://localhost:{base_cfg['server']['flight_port']}")
+            # do_get with the SQL as the ticket: the monolith's convention, and
+            # what benchmark.py relies on.
+            sql = f"select count(*) c from {live[0]}"
+            t = fc.do_get(flight.Ticket(sql.encode())).read_all()
+            got = t.column("c")[0].as_py()
+            # GetFlightInfo must also round-trip its schema. The monolith
+            # encoded this wrong (a full IPC message where a bare flatbuffer
+            # belongs), so pyarrow raised "Invalid flatbuffers message" -- which
+            # is why this asserts the schema is readable, not just present.
+            info = fc.get_flight_info(
+                flight.FlightDescriptor.for_command(
+                    f"select user_id from {live[0]} limit 3".encode()))
+            names = info.schema.names
+            via_endpoint = fc.do_get(info.endpoints[0].ticket).read_all().num_rows
+            fc.close()
+            ok = got == truth[live[0]]["rows"] and names == ["user_id"] and via_endpoint == 3
+            record("REQ-FLIGHT", "PASS" if ok else "FAIL",
+                   f"do_get={got} (catalog {truth[live[0]]['rows']}), "
+                   f"get_flight_info schema={names}, endpoint ticket={via_endpoint} rows")
+        except ImportError:
+            record("REQ-FLIGHT", "SKIP", "pyarrow.flight not installed")
+        except Exception as e:  # noqa: BLE001 - report the real failure
+            record("REQ-FLIGHT", "FAIL", f"{type(e).__name__}: {e}")
+
+        # ---- REQ-COMPAT: the pre-existing tooling, unmodified ----
+        bench = REPO / "compactor" / "benchmark.py"
+        if not bench.exists():
+            record("REQ-COMPAT", "SKIP", "compactor/benchmark.py not present")
+        else:
+            qfile = Path("/tmp/cv2acc-queries.yaml")
+            qfile.write_text(
+                "queries:\n"
+                f"  - title: compat_select\n    active: true\n"
+                f"    sql: SELECT user_id FROM {live[0]} LIMIT 100\n")
+            # Output goes to a FILE, not a pipe. benchmark.py is a long-running
+            # poller that only exits on SIGINT, and reading its pipe solely via
+            # communicate() after the signal loses whatever Python had buffered
+            # -- which showed up as "NDJSON+Flight seen: False" for a tool that
+            # in fact worked perfectly when run by hand.
+            out_path = Path("/tmp/cv2acc-benchmark.out")
+            with open(out_path, "w") as sink:
+                proc = subprocess.Popen(
+                    [sys.executable, "-u", "benchmark.py",
+                     "--http-url", s2.url(""),
+                     "--flight-url", f"grpc://localhost:{base_cfg['server']['flight_port']}",
+                     "--queries", str(qfile), "--interval", "2",
+                     "--data-path", str(root / NAMESPACE)],
+                    cwd=REPO / "compactor", stdout=sink, stderr=subprocess.STDOUT,
+                    text=True)
+                time.sleep(15)
+                proc.send_signal(signal.SIGINT)
+                try:
+                    proc.wait(timeout=30)
+                except subprocess.TimeoutExpired:
+                    proc.kill()
+                    proc.wait(timeout=10)
+            out = out_path.read_text()
+            # A row mismatch between NDJSON and Flight is benchmark.py's own
+            # correctness alarm; it firing means the two transports disagree.
+            mismatches = out.count("ROW MISMATCH")
+            saw_both = "NDJSON:" in out and "Flight:" in out
+            if saw_both and mismatches == 0:
+                detail = ("unmodified benchmark.py drove both transports with no "
+                          "ROW MISMATCH between them")
+            else:
+                # Include the tool's own output on failure: without it, "saw_both
+                # False" is indistinguishable from a missing dependency, a bad
+                # URL, or a genuine protocol break.
+                snippet = " | ".join(l.strip() for l in out.splitlines()
+                                     if l.strip())[-400:]
+                detail = (f"NDJSON+Flight seen: {saw_both}, mismatches: {mismatches}; "
+                          f"output tail: {snippet}")
+            record("REQ-COMPAT", "PASS" if saw_both and mismatches == 0 else "FAIL", detail)
+            qfile.unlink(missing_ok=True)
+
         # ---- REQ-RELOAD ----
         print("\n-- REQ-RELOAD --")
         rl = http_json(s2.url("/reload"), body={}, timeout=900)
@@ -377,7 +489,8 @@ def main():
                f"{rl['prepare']['duration_ms']}ms; count still {still}")
 
     # ---- REQ-MODE3 (separate server: it pins a lot of memory) ----
-    with Server(cfg_path, "local-tables", 19102, ("--memory-limit", "20GB")) as s3:
+    with Server(cfg_path, "local-tables", 19102,
+                ("--memory-limit", "20GB", "--no-flight")) as s3:
         for t in live:
             rows, _, _, _ = ndjson_post(s3.url("/query"), f"select count(*) c from {t}")
             got = rows[0]["c"] if rows else None
@@ -393,8 +506,11 @@ def main():
 
     # =====================================================================
     print("\n-- REQ-GATE / REQ-IDLE --")
+    # --no-flight on the secondary servers: only one process can bind the
+    # config's flight port, and s2 above is the one REQ-FLIGHT tests.
     with Server(cfg_path, "local-views", 19103,
-                ("--max-concurrent-queries", "1", "--idle-timeout-secs", "20")) as s4:
+                ("--max-concurrent-queries", "1", "--idle-timeout-secs", "20",
+                 "--no-flight")) as s4:
         import threading
         codes = []
 
@@ -582,6 +698,24 @@ def main():
         record("REQ-MAJOR", "SKIP",
                "no table in this catalog has delete files, so delete application at "
                "real scale is unverified (covered only by unit tests + fixtures)")
+
+    # ---- REQ-SAFE: correctness while compaction rewrites underneath ----
+    print("\n-- REQ-SAFE: concurrent compaction safety --")
+    safety = HERE / "concurrent_safety.py"
+    if not safety.exists():
+        record("REQ-SAFE", "SKIP", "concurrent_safety.py missing")
+    else:
+        # Delegated to its own script rather than inlined: it needs its own
+        # fixture (small partitions, hammered for a fixed wall-clock window) and
+        # must be runnable alone while iterating on a race.
+        sp = subprocess.run(
+            [sys.executable, str(safety), "--seconds", "30",
+             "--data-root", "/tmp/cv2acc-safety/data"],
+            capture_output=True, text=True, timeout=1200, cwd=CRATE)
+        tail = [l for l in sp.stdout.splitlines() if l.startswith(("PASS:", "FAIL:", "INCONCLUSIVE"))]
+        verdict = tail[-1] if tail else f"no verdict (exit {sp.returncode})"
+        status = "PASS" if sp.returncode == 0 else ("SKIP" if sp.returncode == 2 else "FAIL")
+        record("REQ-SAFE", status, verdict[:220])
 
     if not args.keep:
         shutil.rmtree(root.parent, ignore_errors=True)

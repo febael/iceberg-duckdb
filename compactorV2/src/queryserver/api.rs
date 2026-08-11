@@ -87,6 +87,16 @@ impl ServerState {
     fn surface(&self) -> Arc<QuerySurface> {
         self.surface.lock().unwrap().clone()
     }
+
+    /// Public accessor for the current surface, used by the Flight server.
+    ///
+    /// Returns a snapshot rather than a borrow so a long Flight scan holds its
+    /// own `Arc` and keeps working across a concurrent `POST /reload` -- the
+    /// reload swaps the pointer for *subsequent* queries and must not pull the
+    /// engine out from under one already streaming.
+    pub fn surface_snapshot(&self) -> Arc<QuerySurface> {
+        self.surface()
+    }
 }
 
 pub type SharedState = Arc<ServerState>;
@@ -165,6 +175,21 @@ struct QueryRequest {
     sql: String,
     #[serde(default)]
     format: Option<String>,
+    /// Append a trailing `{"_stats": {...}}` line with timing and the memory
+    /// profile.
+    ///
+    /// Opt-in, and that matters for compatibility rather than taste: the
+    /// existing clients in `compactor/` (`benchmark.py`, `repl.py`) skip only
+    /// `_meta` and `_error` lines and count everything else as a data row, so
+    /// emitting `_stats` unconditionally makes `benchmark.py` report a
+    /// permanent off-by-one "ROW MISMATCH" between NDJSON and Flight -- an
+    /// alarm whose whole job is to catch real divergence. Confirmed by running
+    /// the unmodified benchmark.py against this server.
+    ///
+    /// The same numbers are always available without this flag: as `X-*`
+    /// response headers, in `GET /stats`, and in the `[query-metrics]` log line.
+    #[serde(default)]
+    stats: bool,
 }
 
 async fn query(
@@ -214,7 +239,7 @@ async fn query(
         return arrow_query(state, surface, body.sql, permit).await;
     }
 
-    ndjson_query(state, surface, body.sql, permit).await
+    ndjson_query(state, surface, body.sql, permit, body.stats).await
 }
 
 /// NDJSON, streamed row-batch by row-batch to the client.
@@ -234,6 +259,7 @@ async fn ndjson_query(
     surface: Arc<QuerySurface>,
     sql: String,
     permit: tokio::sync::OwnedSemaphorePermit,
+    want_stats: bool,
 ) -> Response {
     let (tx, rx) = tokio::sync::mpsc::channel::<Result<Vec<u8>, std::io::Error>>(4);
     let state2 = state.clone();
@@ -251,12 +277,15 @@ async fn ndjson_query(
                 state2
                     .peak_spike
                     .fetch_max(o.profile.rss_spike().unwrap_or(0), Ordering::Relaxed);
-                // Trailing metadata line: headers are already sent by the time
-                // the numbers exist, so a streaming response has nowhere else
-                // to put them. `_stats` is a distinct key from `_meta`, so a
-                // client that only understands rows can skip both.
-                let stats = json!({ "_stats": o.to_json() });
-                let _ = writer.write_all(format!("{stats}\n").as_bytes());
+                // Trailing metadata line, only when asked for: headers are
+                // already sent by the time these numbers exist, so a streaming
+                // response has nowhere else to put them -- but see the field
+                // doc on `QueryRequest::stats` for why it cannot be the
+                // default.
+                if want_stats {
+                    let stats = json!({ "_stats": o.to_json() });
+                    let _ = writer.write_all(format!("{stats}\n").as_bytes());
+                }
             }
             Err(e) => {
                 state2.errors.fetch_add(1, Ordering::Relaxed);

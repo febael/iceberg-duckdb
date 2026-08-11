@@ -82,15 +82,61 @@ impl PartitionBase {
         self.minor_version = max_minor;
     }
 
+    /// Point `current` at `version_name` **atomically**.
+    ///
+    /// The obvious implementation -- `remove_file` then `symlink` -- is what the
+    /// C++ monolith and `compactor_rust` both do, and it is not atomic: between
+    /// the two calls `current` does not exist. A query server globbing
+    /// `<table>/*/current/base.parquet` during that window simply matches fewer
+    /// paths and returns a SILENTLY SHORT answer, because a glob that matches
+    /// fewer files is not an error.
+    ///
+    /// That is not theoretical. Measured with ~790 concurrent one-shot queries
+    /// against ~950 partition rewrites (`tests/concurrent_safety.py`), the
+    /// remove-then-create version produced counts of 150,000 against a true
+    /// 200,000 -- one of four partitions missing, no error raised anywhere. It
+    /// is the worst class of bug this project can have: a wrong number that
+    /// looks like a right one.
+    ///
+    /// `rename(2)` over an existing path is atomic on POSIX, so a concurrent
+    /// reader observes either the old target or the new one and never absence.
+    /// The temporary link is created in the same directory, which is required
+    /// for rename to stay within one filesystem.
     fn replace_current_symlink(&self, version_name: &str) -> Result<()> {
         let current_link = self.current_dir();
-        if current_link.symlink_metadata().is_ok() {
-            std::fs::remove_file(&current_link)?;
-        }
+
         #[cfg(unix)]
-        std::os::unix::fs::symlink(version_name, &current_link)?;
+        {
+            // A unique staging name so two passes over the same partition
+            // cannot collide on it.
+            let staging = self.dir.join(format!(
+                ".current.{}.{}",
+                std::process::id(),
+                std::time::SystemTime::now()
+                    .duration_since(std::time::UNIX_EPOCH)
+                    .map(|d| d.as_nanos())
+                    .unwrap_or(0)
+            ));
+            // Stale staging link from a crashed run would make symlink() fail.
+            std::fs::remove_file(&staging).ok();
+            std::os::unix::fs::symlink(version_name, &staging)?;
+            if let Err(e) = std::fs::rename(&staging, &current_link) {
+                std::fs::remove_file(&staging).ok();
+                return Err(e.into());
+            }
+        }
+
         #[cfg(windows)]
-        std::os::windows::fs::symlink_dir(version_name, &current_link)?;
+        {
+            // Windows has no atomic replace for directory symlinks; the
+            // remove-then-create window is unavoidable there and is accepted,
+            // since this project targets Linux containers and macOS dev boxes.
+            if current_link.symlink_metadata().is_ok() {
+                std::fs::remove_file(&current_link)?;
+            }
+            std::os::windows::fs::symlink_dir(version_name, &current_link)?;
+        }
+
         Ok(())
     }
 

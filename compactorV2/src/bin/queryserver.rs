@@ -75,8 +75,16 @@ struct Args {
     port: Option<u16>,
 
     /// Also serve Arrow Flight on this port (always-up modes only).
+    ///
+    /// SPEC §2 lists Flight alongside HTTP, so it is on by default (using
+    /// `server.flight_port`, 8815). `--no-flight` turns it off for a
+    /// deployment that only wants the HTTP surface.
     #[arg(long)]
     flight_port: Option<u16>,
+
+    /// Don't serve Arrow Flight.
+    #[arg(long)]
+    no_flight: bool,
 
     /// Exit after this many seconds with no request (always-up modes). This
     /// is the scale-to-zero mechanism from SPEC §2's Model A. `0` disables it
@@ -388,14 +396,43 @@ async fn run_server(
     let router = api::router(state.clone());
     let listener = tokio::net::TcpListener::bind(http_addr).await?;
 
+    // Flight shares the state, and therefore the surface, the concurrency gate,
+    // the idle timer and the memory accounting, with HTTP. Sharing the gate in
+    // particular is deliberate: a per-protocol limit would let a client double
+    // the intended concurrency by using both ports.
+    let flight_handle = if args.no_flight {
+        log("[MAIN] Arrow Flight disabled (--no-flight)");
+        None
+    } else {
+        let flight_addr =
+            std::net::SocketAddr::from(([0, 0, 0, 0], service.server.flight_port));
+        let flight_state = state.clone();
+        let flight_shutdown = shutdown_tx.subscribe();
+        Some(tokio::spawn(async move {
+            if let Err(e) =
+                compactorv2::queryserver::flight::serve(flight_state, flight_addr, flight_shutdown)
+                    .await
+            {
+                // A Flight port already in use must not silently look like a
+                // working server; log it loudly and keep HTTP alive.
+                log(&format!("[FLIGHT] server error: {e}"));
+            }
+        }))
+    };
+
     log(&format!(
         "[MAIN] serving {} on http://{http_addr} (memory_limit={memory_limit}, \
-         max_concurrent_queries={}, idle_timeout={})",
+         max_concurrent_queries={}, idle_timeout={}, flight={})",
         mode.as_str(),
         state.gate.limit(),
         idle_timeout
             .map(|d| format!("{}s", d.as_secs()))
-            .unwrap_or_else(|| "off".to_string())
+            .unwrap_or_else(|| "off".to_string()),
+        if args.no_flight {
+            "off".to_string()
+        } else {
+            format!("grpc://0.0.0.0:{}", service.server.flight_port)
+        }
     ));
 
     let shutdown_signal = async move {
@@ -416,6 +453,12 @@ async fn run_server(
     axum::serve(listener, router)
         .with_graceful_shutdown(shutdown_signal)
         .await?;
+
+    // Tell Flight to stop too, then give it a moment to drain.
+    let _ = shutdown_tx.send(true);
+    if let Some(h) = flight_handle {
+        let _ = tokio::time::timeout(Duration::from_secs(10), h).await;
+    }
 
     log("[MAIN] stopped");
     Ok(())

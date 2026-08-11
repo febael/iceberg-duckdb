@@ -39,5 +39,6 @@ pub mod compactor {
 pub mod queryserver {
     pub mod api;
     pub mod exec;
+    pub mod flight;
     pub mod modes;
 }
