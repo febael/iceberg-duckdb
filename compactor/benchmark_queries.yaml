@@ -1,0 +1,51 @@
+queries:
+  - title: simple_select
+    description: Basic select with limit - baseline performance
+    active: true
+    sql: SELECT * FROM users LIMIT 100
+
+  - title: join_basic
+    description: Simple join between users and installations
+    active: true
+    sql: |
+      SELECT u.user_id, u.slot, i.iid, i.mnf, i.dm, i.av
+      FROM users u 
+      JOIN installations i ON i.user_id = u.user_id 
+      WHERE i.plt = 2 AND i.mnf = 'samsung' AND i.is_installed = true
+
+  - title: aggregation
+    description: Group by with count aggregation
+    active: true
+    sql: |
+      SELECT plt, mnf, count(*) as cnt 
+      FROM installations 
+      WHERE is_installed = true 
+      GROUP BY plt, mnf 
+      ORDER BY cnt DESC 
+      LIMIT 20
+
+  - title: full_join_count
+    description: Full table scan join with count - shows V4 advantage
+    active: true
+    sql: |
+      SELECT 
+          i.plt,
+          i.mnf,
+          COUNT(*) as total_installs
+      FROM users u
+      JOIN installations i ON i.user_id = u.user_id
+      WHERE i.is_installed = true
+      GROUP BY i.plt, i.mnf
+      ORDER BY total_installs DESC
+
+  - title: full_table_scan
+    description: Full scan of installations - shows V4 advantage
+    active: true
+    sql: |
+      SELECT 
+          plt,
+          COUNT(*) as cnt,
+          COUNT(DISTINCT user_id) as unique_users
+      FROM installations
+      WHERE is_installed = true
+      GROUP BY plt

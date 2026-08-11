@@ -1,0 +1,102 @@
+# IDE and Editor
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+*.sublime-workspace
+
+# Node.js
+node_modules/
+npm-debug.log
+yarn-error.log
+package-lock.json
+yarn.lock
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+env/
+venv/
+.venv
+pip-log.txt
+pip-delete-this-directory.txt
+.pytest_cache/
+.tox/
+.coverage
+htmlcov/
+.mypy_cache/
+.dmypy.json
+dmypy.json
+*.egg-info/
+dist/
+build/
+.eggs/
+*.egg
+.pytype/
+.python-version
+Pipfile.lock
+
+# Java
+*.class
+*.jar
+*.war
+*.ear
+target/
+.gradle/
+
+# C++
+*.o
+*.a
+*.out
+*.exe
+*.dll
+*.dylib
+*.so
+cmake-build-*/
+*.cmake
+CMakeFiles/
+CMakeCache.txt
+CMakeLists.txt.user
+build/
+.cache/
+compile_commands.json
+
+# Rust
+/target/
+Cargo.lock
+*.rlib
+*.rmeta
+.rustc_info.json
+
+# Build outputs
+dist/
+build/
+out/
+
+# Logs and databases
+*.log
+*.sqlite
+*.db
+
+# Environment variables
+.env
+.env.local
+.env.*.local
+
+# OS
+Thumbs.db
+.Thumbs.db
+
+# Temporary files
+*.tmp
+*.temp
+*.bak
+
+# MongoDB dumps
+mongo-dump/
+mongo-dump-rehearsal/

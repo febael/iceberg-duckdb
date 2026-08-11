@@ -1,0 +1,236 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Java replacement for scripts/bootstrap_iceberg.py and
+  scripts/apply_retention.py: see ARCHITECTURE.md section 3 for why. Those
+  two scripts were the only PyIceberg consumers in this PoC, and PyIceberg
+  has repeatedly lagged the Iceberg spec/REST-catalog surface behind the
+  Java reference implementation (namespace_exists only in 0.9.0,
+  table.maintenance only in 0.10.0, both hit during this PoC's build-out).
+  Using iceberg-core directly means depending on the same Java library
+  iceberg-flink-runtime is built on, rather than a second, independently
+  versioned client library.
+
+  Pinned to 1.10.2, one minor version behind flink/Dockerfile's 1.11.0, on
+  purpose: 1.11.0 shipped a from-scratch "File Format API"
+  (FormatModelRegistry) that replaces the GenericParquetWriter/
+  createWriterFunc write path this code uses. That replacement is brand
+  new (announced Feb 2026, the project's own compatibility test kit is
+  still "in progress" per iceberg.apache.org/blog/apache-iceberg-file-format-api),
+  with essentially no community documentation or examples yet, so writing
+  against it here would mean guessing at an unstable, unproven surface with
+  no compiler in this environment to check against. 1.10.2's
+  GenericParquetWriter still exposes the pre-File-Format-API surface (a
+  single static `create(Schema, MessageType)` factory method (confirmed
+  against the actual 1.10.2 source on GitHub); note this is NOT named
+  `buildWriter`, despite that name appearing in some older blog posts/
+  snippets) and is the version basically every existing Iceberg Java code
+  example uses. This
+  does NOT affect table compatibility with Flink's 1.11.0: Iceberg's table
+  format itself is the interoperability contract, not the client library
+  version, so a 1.10.2 writer and a 1.11.0 writer/reader freely interoperate
+  against the same tables.
+-->
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <groupId>com.netmera.iceberg</groupId>
+  <artifactId>dev-iceberg-tools</artifactId>
+  <version>1.0</version>
+  <packaging>jar</packaging>
+
+  <properties>
+    <maven.compiler.release>17</maven.compiler.release>
+    <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+    <!-- One minor version behind flink/Dockerfile's ICEBERG_VERSION (1.11.0)
+         on purpose, see the file-level comment above. -->
+    <iceberg.version>1.10.2</iceberg.version>
+  </properties>
+
+  <dependencies>
+    <dependency>
+      <groupId>org.apache.iceberg</groupId>
+      <artifactId>iceberg-core</artifactId>
+      <version>${iceberg.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>org.apache.iceberg</groupId>
+      <artifactId>iceberg-data</artifactId>
+      <version>${iceberg.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>org.apache.iceberg</groupId>
+      <artifactId>iceberg-parquet</artifactId>
+      <version>${iceberg.version}</version>
+    </dependency>
+    <!-- iceberg-parquet 1.10.2's own published POM declares its parquet-avro
+         dependency with <scope>runtime</scope> (confirmed against
+         repo1.maven.org/.../iceberg-parquet/1.10.2/iceberg-parquet-1.10.2.pom).
+         Maven's scope rules mean a runtime-scoped dependency's own
+         transitive classes never reach the COMPILE classpath of a consumer,
+         only its runtime classpath, so org.apache.parquet.schema.MessageType
+         (defined in parquet-column, a transitive dependency of parquet-avro)
+         is invisible to javac here unless declared directly. Version pinned
+         to exactly what iceberg-parquet 1.10.2's parquet-avro dependency
+         itself uses (1.16.0), to avoid mixing parquet-mr versions. -->
+    <dependency>
+      <groupId>org.apache.parquet</groupId>
+      <artifactId>parquet-column</artifactId>
+      <version>1.16.0</version>
+    </dependency>
+    <dependency>
+      <groupId>org.apache.parquet</groupId>
+      <artifactId>parquet-hadoop</artifactId>
+      <version>1.16.0</version>
+    </dependency>
+    <!-- iceberg-aws-bundle is deceptively named: per its own build.gradle
+         (github.com/apache/iceberg, aws-bundle/build.gradle), it is ONLY a
+         shaded jar of the AWS SDK v2 client libraries: it does not depend
+         on, and does not contain, iceberg's own org.apache.iceberg.aws.*
+         classes. org.apache.iceberg.aws.s3.S3FileIO (the FileIO
+         implementation CatalogUtil.loadFileIO looks up by class name at
+         runtime) lives in the separate iceberg-aws module, which must be
+         declared explicitly alongside the bundle. Missing this caused a
+         runtime ClassNotFoundException despite iceberg-aws-bundle being
+         present on the classpath. -->
+    <dependency>
+      <groupId>org.apache.iceberg</groupId>
+      <artifactId>iceberg-aws</artifactId>
+      <version>${iceberg.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>org.apache.iceberg</groupId>
+      <artifactId>iceberg-aws-bundle</artifactId>
+      <version>${iceberg.version}</version>
+    </dependency>
+
+    <!-- BSON decoding for the gzipped mongodump snapshots (bootstrap only).
+         Standalone `bson` artifact, not the full mongodb-driver-sync, since
+         we're reading dump files directly and never connecting to Mongo. -->
+    <dependency>
+      <groupId>org.mongodb</groupId>
+      <artifactId>bson</artifactId>
+      <version>5.2.0</version>
+    </dependency>
+
+    <!-- iceberg-parquet's writer path builds an empty Hadoop Configuration
+         even for non-HDFS FileIO (apache/iceberg#10180), unrelated to the
+         FlinkCatalogFactory Hadoop-classpath saga in flink/Dockerfile, but
+         the same underlying class is needed. A normal Maven dependency
+         resolves its full transitive graph correctly, so this doesn't
+         reopen the jar-by-jar ClassNotFoundException chase we had for Flink. -->
+    <dependency>
+      <groupId>org.apache.hadoop</groupId>
+      <artifactId>hadoop-common</artifactId>
+      <version>3.3.6</version>
+      <exclusions>
+        <exclusion>
+          <groupId>org.slf4j</groupId>
+          <artifactId>slf4j-reload4j</artifactId>
+        </exclusion>
+        <exclusion>
+          <groupId>ch.qos.reload4j</groupId>
+          <artifactId>reload4j</artifactId>
+        </exclusion>
+        <exclusion>
+          <groupId>com.sun.jersey</groupId>
+          <artifactId>jersey-core</artifactId>
+        </exclusion>
+        <exclusion>
+          <groupId>com.sun.jersey</groupId>
+          <artifactId>jersey-server</artifactId>
+        </exclusion>
+      </exclusions>
+    </dependency>
+
+    <!-- Second occurrence of the same "transitive Hadoop jar missing" class
+         of bug hadoop-common (above) was added for: CompactTable's rewrite
+         path (IcebergGenerics.read against a partitioned table) hit a real
+         runtime NoClassDefFoundError for
+         org.apache.hadoop.mapreduce.lib.input.FileInputFormat, confirmed
+         against a live run, not guessed. That class lives in
+         hadoop-mapreduce-client-core, not hadoop-common; parquet-hadoop
+         (already a direct dependency above) needs it at runtime but, per
+         its own published POM, declares it (and the rest of the Hadoop
+         MapReduce API) with scope=provided, meaning parquet-hadoop
+         expects a real Hadoop/Spark runtime environment to already supply
+         it and does NOT pull it in transitively for a plain Java consumer
+         like this one. Pinned to the same 3.3.6 as hadoop-common to avoid
+         mixing Hadoop API versions. -->
+    <dependency>
+      <groupId>org.apache.hadoop</groupId>
+      <artifactId>hadoop-mapreduce-client-core</artifactId>
+      <version>3.3.6</version>
+      <exclusions>
+        <exclusion>
+          <groupId>org.slf4j</groupId>
+          <artifactId>slf4j-reload4j</artifactId>
+        </exclusion>
+        <exclusion>
+          <groupId>ch.qos.reload4j</groupId>
+          <artifactId>reload4j</artifactId>
+        </exclusion>
+      </exclusions>
+    </dependency>
+
+    <dependency>
+      <groupId>org.slf4j</groupId>
+      <artifactId>slf4j-simple</artifactId>
+      <version>2.0.13</version>
+    </dependency>
+
+    <!-- BootstrapIceberg's referential-integrity check (installations whose
+         uid has no matching user) needs approximate membership testing over
+         the full ~76M-row user collection: a BloomFilter, not a
+         Set<String> (a full Set of that many ObjectId strings runs to
+         ~10GB, which is what caused the OutOfMemoryErrors this tool hit
+         during real-scale runs). Declared explicitly and version-pinned
+         even though hadoop-common already pulls in some transitive version
+         of Guava: relying on that silently would repeat the
+         iceberg-aws-bundle mistake from earlier in this project (a
+         transitive jar that doesn't contain the class actually needed, or
+         could stop being pulled in on a future version bump). Maven's
+         nearest-wins mediation means this direct declaration takes
+         precedence over whatever hadoop-common brings in transitively. -->
+    <dependency>
+      <groupId>com.google.guava</groupId>
+      <artifactId>guava</artifactId>
+      <version>33.4.0-jre</version>
+    </dependency>
+  </dependencies>
+
+  <build>
+    <finalName>dev-iceberg-tools</finalName>
+    <plugins>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-shade-plugin</artifactId>
+        <version>3.5.3</version>
+        <executions>
+          <execution>
+            <phase>package</phase>
+            <goals>
+              <goal>shade</goal>
+            </goals>
+            <configuration>
+              <transformers>
+                <transformer implementation="org.apache.maven.plugins.shade.resource.ServicesResourceTransformer"/>
+              </transformers>
+              <filters>
+                <filter>
+                  <artifact>*:*</artifact>
+                  <excludes>
+                    <exclude>META-INF/*.SF</exclude>
+                    <exclude>META-INF/*.DSA</exclude>
+                    <exclude>META-INF/*.RSA</exclude>
+                  </excludes>
+                </filter>
+              </filters>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+    </plugins>
+  </build>
+</project>

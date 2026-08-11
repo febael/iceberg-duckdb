@@ -1,0 +1,979 @@
+# NDJSON results for full_join_count
+# Rows: 975
+# Timestamp: 20260810_232422
+
+    1: {"plt": 6, "total_installs": 16161821}
+    2: {"mnf": "Apple", "plt": 1, "total_installs": 11339086}
+    3: {"plt": 5, "total_installs": 9398280}
+    4: {"mnf": "Xiaomi", "plt": 2, "total_installs": 8669993}
+    5: {"mnf": "samsung", "plt": 2, "total_installs": 8248625}
+    6: {"plt": 10, "total_installs": 2583934}
+    7: {"mnf": "OPPO", "plt": 2, "total_installs": 1013055}
+    8: {"mnf": "TECNO", "plt": 2, "total_installs": 736341}
+    9: {"mnf": "HUAWEI", "plt": 2, "total_installs": 624283}
+   10: {"mnf": "realme", "plt": 2, "total_installs": 557566}
+   11: {"mnf": "vivo", "plt": 2, "total_installs": 507084}
+   12: {"plt": 1, "total_installs": 478230}
+   13: {"mnf": "INFINIX", "plt": 2, "total_installs": 407255}
+   14: {"mnf": "General Mobile", "plt": 2, "total_installs": 233656}
+   15: {"mnf": "reeder", "plt": 2, "total_installs": 216727}
+   16: {"mnf": "OMIX", "plt": 2, "total_installs": 200102}
+   17: {"plt": 13, "total_installs": 155703}
+   18: {"mnf": "HONOR", "plt": 2, "total_installs": 130919}
+   19: {"mnf": "Casper", "plt": 2, "total_installs": 114742}
+   20: {"plt": 12, "total_installs": 89259}
+   21: {"mnf": "TECNO MOBILE LIMITED", "plt": 2, "total_installs": 71626}
+   22: {"plt": 7, "total_installs": 57549}
+   23: {"plt": 2, "total_installs": 57093}
+   24: {"mnf": "INFINIX MOBILITY LIMITED", "plt": 2, "total_installs": 41312}
+   25: {"mnf": "TCL", "plt": 2, "total_installs": 37460}
+   26: {"mnf": "HXY", "plt": 2, "total_installs": 34044}
+   27: {"mnf": "Reeder", "plt": 2, "total_installs": 30502}
+   28: {"mnf": "OnePlus", "plt": 2, "total_installs": 30016}
+   29: {"mnf": "HIKING", "plt": 2, "total_installs": 23088}
+   30: {"mnf": "ZTE", "plt": 2, "total_installs": 20736}
+   31: {"mnf": "LGE", "plt": 2, "total_installs": 14883}
+   32: {"mnf": "LENOVO", "plt": 2, "total_installs": 13936}
+   33: {"mnf": "Google", "plt": 2, "total_installs": 13866}
+   34: {"mnf": "alps", "plt": 2, "total_installs": 13604}
+   35: {"mnf": "Vestel", "plt": 2, "total_installs": 13525}
+   36: {"plt": 14, "total_installs": 13333}
+   37: {"mnf": "Nothing", "plt": 2, "total_installs": 12700}
+   38: {"mnf": "OUKITEL", "plt": 2, "total_installs": 9600}
+   39: {"mnf": "mipo", "plt": 2, "total_installs": 9261}
+   40: {"mnf": "ITEL", "plt": 2, "total_installs": 8794}
+   41: {"mnf": "motorola", "plt": 2, "total_installs": 8669}
+   42: {"mnf": "nubia", "plt": 2, "total_installs": 8641}
+   43: {"mnf": "Chinoe", "plt": 2, "total_installs": 6242}
+   44: {"mnf": "Ovion", "plt": 2, "total_installs": 5270}
+   45: {"mnf": "Realme", "plt": 2, "total_installs": 4745}
+   46: {"mnf": "Sony", "plt": 2, "total_installs": 4512}
+   47: {"mnf": "WIKO", "plt": 2, "total_installs": 4053}
+   48: {"mnf": "HiKING", "plt": 2, "total_installs": 3777}
+   49: {"mnf": "asus", "plt": 2, "total_installs": 3010}
+   50: {"mnf": "Hiking", "plt": 2, "total_installs": 2707}
+   51: {"mnf": "wheatek", "plt": 2, "total_installs": 2622}
+   52: {"mnf": "Ulefone", "plt": 2, "total_installs": 2577}
+   53: {"mnf": "HMD Global", "plt": 2, "total_installs": 2535}
+   54: {"mnf": "Trident", "plt": 2, "total_installs": 2534}
+   55: {"mnf": "Sacmaci Tech", "plt": 2, "total_installs": 2515}
+   56: {"mnf": "AIDATA", "plt": 2, "total_installs": 1584}
+   57: {"mnf": "Meizu", "plt": 2, "total_installs": 1523}
+   58: {"mnf": "incar", "plt": 2, "total_installs": 1285}
+   59: {"mnf": "CASPER", "plt": 2, "total_installs": 1060}
+   60: {"mnf": "DOOGEE", "plt": 2, "total_installs": 1046}
+   61: {"mnf": "DUOQIN", "plt": 2, "total_installs": 968}
+   62: {"mnf": "Blackview", "plt": 2, "total_installs": 926}
+   63: {"mnf": "TRiDent", "plt": 2, "total_installs": 829}
+   64: {"mnf": "TURKCELL", "plt": 2, "total_installs": 822}
+   65: {"mnf": "DuoQin", "plt": 2, "total_installs": 791}
+   66: {"mnf": "HTC", "plt": 2, "total_installs": 746}
+   67: {"mnf": "Lenovo", "plt": 2, "total_installs": 610}
+   68: {"mnf": "HOMETECH", "plt": 2, "total_installs": 569}
+   69: {"mnf": "GTX", "plt": 2, "total_installs": 531}
+   70: {"mnf": "Samsung", "plt": 2, "total_installs": 504}
+   71: {"mnf": "Vocal", "plt": 2, "total_installs": 477}
+   72: {"mnf": "OBLUE", "plt": 2, "total_installs": 474}
+   73: {"mnf": "Hometech", "plt": 2, "total_installs": 468}
+   74: {"mnf": "CCIT", "plt": 2, "total_installs": 440}
+   75: {"mnf": "Dijitsu", "plt": 2, "total_installs": 435}
+   76: {"mnf": "TECNO MOBILE", "plt": 2, "total_installs": 431}
+   77: {"mnf": "Elephone", "plt": 2, "total_installs": 429}
+   78: {"mnf": "meizu", "plt": 2, "total_installs": 398}
+   79: {"mnf": "Infinix", "plt": 2, "total_installs": 383}
+   80: {"mnf": "Zebra Technologies", "plt": 2, "total_installs": 295}
+   81: {"mnf": "VESTEL", "plt": 2, "total_installs": 287}
+   82: {"mnf": "CUBOT", "plt": 2, "total_installs": 266}
+   83: {"mnf": "Welcome", "plt": 2, "total_installs": 266}
+   84: {"mnf": "Unitech_Electronics", "plt": 2, "total_installs": 247}
+   85: {"mnf": "DOOV", "plt": 2, "total_installs": 243}
+   86: {"mnf": "Daria", "plt": 2, "total_installs": 241}
+   87: {"mnf": "iBRIT", "plt": 2, "total_installs": 217}
+   88: {"mnf": "17 Pro Max", "plt": 2, "total_installs": 208}
+   89: {"mnf": "SmartPhone", "plt": 2, "total_installs": 205}
+   90: {"mnf": "U25 Pro", "plt": 2, "total_installs": 189}
+   91: {"mnf": "blackshark", "plt": 2, "total_installs": 177}
+   92: {"mnf": "VASOUN", "plt": 2, "total_installs": 171}
+   93: {"mnf": "HOTWAV", "plt": 2, "total_installs": 170}
+   94: {"mnf": "Teclast", "plt": 2, "total_installs": 169}
+   95: {"mnf": "generalmobile", "plt": 2, "total_installs": 168}
+   96: {"mnf": "Hytera", "plt": 2, "total_installs": 166}
+   97: {"mnf": "itel", "plt": 2, "total_installs": 162}
+   98: {"mnf": "Cat", "plt": 2, "total_installs": 159}
+   99: {"mnf": "M_HORSE", "plt": 2, "total_installs": 158}
+  100: {"mnf": "Droi", "plt": 2, "total_installs": 150}
+  101: {"mnf": "Technopc", "plt": 2, "total_installs": 149}
+  102: {"mnf": "TECHNOPC", "plt": 2, "total_installs": 136}
+  103: {"mnf": "17_Pro_max", "plt": 2, "total_installs": 134}
+  104: {"mnf": "Unihertz", "plt": 2, "total_installs": 129}
+  105: {"mnf": "HiKing", "plt": 2, "total_installs": 127}
+  106: {"mnf": "google", "plt": 2, "total_installs": 127}
+  107: {"mnf": "AllCall", "plt": 2, "total_installs": 125}
+  108: {"mnf": "POINTMOBILE", "plt": 2, "total_installs": 124}
+  109: {"mnf": "BlackBerry", "plt": 2, "total_installs": 124}
+  110: {"mnf": "sanmu", "plt": 2, "total_installs": 121}
+  111: {"mnf": "PANCO", "plt": 2, "total_installs": 120}
+  112: {"mnf": "Honeywell", "plt": 2, "total_installs": 119}
+  113: {"mnf": "OSCAL", "plt": 2, "total_installs": 118}
+  114: {"mnf": "KSD", "plt": 2, "total_installs": 116}
+  115: {"mnf": "Acer", "plt": 2, "total_installs": 116}
+  116: {"mnf": "CHCNAV", "plt": 2, "total_installs": 116}
+  117: {"mnf": "Do", "plt": 2, "total_installs": 116}
+  118: {"mnf": "UMIDIGI", "plt": 2, "total_installs": 113}
+  119: {"mnf": "ITEL MOBILE LIMITED", "plt": 2, "total_installs": 110}
+  120: {"mnf": "Vodafone", "plt": 2, "total_installs": 107}
+  121: {"mnf": "VORCOM", "plt": 2, "total_installs": 106}
+  122: {"mnf": "iData", "plt": 2, "total_installs": 105}
+  123: {"mnf": "iPhone", "plt": 2, "total_installs": 104}
+  124: {"mnf": "sprd", "plt": 2, "total_installs": 104}
+  125: {"mnf": "coolpad", "plt": 2, "total_installs": 104}
+  126: {"mnf": "Urovo", "plt": 2, "total_installs": 98}
+  127: {"mnf": "INOI", "plt": 2, "total_installs": 97}
+  128: {"mnf": "SHARP", "plt": 2, "total_installs": 93}
+  129: {"mnf": "ASR", "plt": 2, "total_installs": 92}
+  130: {"mnf": "Vanzo", "plt": 2, "total_installs": 91}
+  131: {"mnf": "Fairphone", "plt": 2, "total_installs": 90}
+  132: {"mnf": "TP-Link", "plt": 2, "total_installs": 87}
+  133: {"mnf": "ANT DAO TECHNOLOGY LIMITED", "plt": 2, "total_installs": 85}
+  134: {"mnf": "i-Tab", "plt": 2, "total_installs": 84}
+  135: {"mnf": "Stonex", "plt": 2, "total_installs": 79}
+  136: {"mnf": "S25_Ultra_Pro", "plt": 2, "total_installs": 79}
+  137: {"mnf": "Quantum", "plt": 2, "total_installs": 74}
+  138: {"mnf": "Android", "plt": 2, "total_installs": 74}
+  139: {"mnf": "Welio", "plt": 2, "total_installs": 74}
+  140: {"mnf": "S28 Ultra", "plt": 2, "total_installs": 72}
+  141: {"mnf": "QUALCOMM", "plt": 2, "total_installs": 72}
+  142: {"mnf": "Turkcell", "plt": 2, "total_installs": 71}
+  143: {"mnf": "KXD", "plt": 2, "total_installs": 71}
+  144: {"mnf": "SPRANGE", "plt": 2, "total_installs": 70}
+  145: {"mnf": "Gigaset", "plt": 2, "total_installs": 69}
+  146: {"mnf": "CIMI", "plt": 2, "total_installs": 68}
+  147: {"mnf": "Pastigio", "plt": 2, "total_installs": 67}
+  148: {"mnf": "Wingtech", "plt": 2, "total_installs": 67}
+  149: {"mnf": "Luxshare", "plt": 2, "total_installs": 67}
+  150: {"mnf": "unknown", "plt": 2, "total_installs": 66}
+  151: {"mnf": "DIGILAND", "plt": 2, "total_installs": 63}
+  152: {"mnf": "hellopad_17_Pro_Max", "plt": 2, "total_installs": 61}
+  153: {"mnf": "Gplus", "plt": 2, "total_installs": 61}
+  154: {"mnf": "UNISOC", "plt": 2, "total_installs": 60}
+  155: {"mnf": "OTEETO", "plt": 2, "total_installs": 59}
+  156: {"mnf": "xiaomi", "plt": 2, "total_installs": 59}
+  157: {"mnf": "Fortune Ship", "plt": 2, "total_installs": 57}
+  158: {"mnf": "P-Tab", "plt": 2, "total_installs": 55}
+  159: {"mnf": "BLU", "plt": 2, "total_installs": 52}
+  160: {"mnf": "LG Electronics", "plt": 2, "total_installs": 51}
+  161: {"mnf": "Pro", "plt": 2, "total_installs": 51}
+  162: {"mnf": "Allwinner", "plt": 2, "total_installs": 49}
+  163: {"mnf": "AGM", "plt": 2, "total_installs": 49}
+  164: {"mnf": "Geoelectron", "plt": 2, "total_installs": 46}
+  165: {"mnf": "MIRAY", "plt": 2, "total_installs": 46}
+  166: {"mnf": "Basari", "plt": 2, "total_installs": 45}
+  167: {"mnf": "INONE", "plt": 2, "total_installs": 45}
+  168: {"mnf": "S26 Ultra", "plt": 2, "total_installs": 44}
+  169: {"mnf": "VERTU", "plt": 2, "total_installs": 42}
+  170: {"mnf": "i17Pro Max", "plt": 2, "total_installs": 41}
+  171: {"mnf": "S25 Ultra", "plt": 2, "total_installs": 41}
+  172: {"mnf": "MercuryNavi", "plt": 2, "total_installs": 40}
+  173: {"mnf": "BullittGroupLimited", "plt": 2, "total_installs": 40}
+  174: {"mnf": "Solana Mobile Inc.", "plt": 2, "total_installs": 39}
+  175: {"mnf": "FOSSiBOT", "plt": 2, "total_installs": 38}
+  176: {"mnf": "i16 Pro", "plt": 2, "total_installs": 37}
+  177: {"mnf": "Bullitt", "plt": 2, "total_installs": 35}
+  178: {"mnf": "i17 Pro Max +", "plt": 2, "total_installs": 35}
+  179: {"mnf": "KAAN", "plt": 2, "total_installs": 35}
+  180: {"mnf": "IOT_Device", "plt": 2, "total_installs": 35}
+  181: {"mnf": "EVEREST-EVERPAD", "plt": 2, "total_installs": 35}
+  182: {"mnf": "Asus", "plt": 2, "total_installs": 33}
+  183: {"mnf": "Premio", "plt": 2, "total_installs": 33}
+  184: {"mnf": "General Luxe", "plt": 2, "total_installs": 32}
+  185: {"mnf": "Doro", "plt": 2, "total_installs": 32}
+  186: {"mnf": "ARBOR", "plt": 2, "total_installs": 32}
+  187: {"mnf": "Novey", "plt": 2, "total_installs": 32}
+  188: {"mnf": "C5_Mobile", "plt": 2, "total_installs": 31}
+  189: {"mnf": "Meridian", "plt": 2, "total_installs": 31}
+  190: {"mnf": "REEDER", "plt": 2, "total_installs": 31}
+  191: {"mnf": "GREATASIA", "plt": 2, "total_installs": 30}
+  192: {"mnf": "GENERAL MOBILE", "plt": 2, "total_installs": 30}
+  193: {"mnf": "lenovo", "plt": 2, "total_installs": 29}
+  194: {"mnf": "RugOne", "plt": 2, "total_installs": 29}
+  195: {"mnf": "Coosea", "plt": 2, "total_installs": 29}
+  196: {"mnf": "Newland", "plt": 2, "total_installs": 29}
+  197: {"mnf": "soda", "plt": 2, "total_installs": 28}
+  198: {"mnf": "Sonimtech", "plt": 2, "total_installs": 28}
+  199: {"mnf": "skythtek", "plt": 2, "total_installs": 28}
+  200: {"mnf": "emporia", "plt": 2, "total_installs": 27}
+  201: {"mnf": "SatLab", "plt": 2, "total_installs": 27}
+  202: {"mnf": "Esurvey", "plt": 2, "total_installs": 27}
+  203: {"mnf": "MAXRON", "plt": 2, "total_installs": 27}
+  204: {"mnf": "SSH Telecom SMC (Pvt.) Ltd", "plt": 2, "total_installs": 27}
+  205: {"mnf": "Tab 17Pro", "plt": 2, "total_installs": 27}
+  206: {"mnf": "ajib", "plt": 2, "total_installs": 26}
+  207: {"mnf": "U24 Pro", "plt": 2, "total_installs": 26}
+  208: {"mnf": "TOPSAND", "plt": 2, "total_installs": 26}
+  209: {"mnf": "SPA Condor Electronics", "plt": 2, "total_installs": 25}
+  210: {"mnf": "INSANE", "plt": 2, "total_installs": 25}
+  211: {"mnf": "WALTON DIGI-TECH INDUSTRIES LIMITED", "plt": 2, "total_installs": 25}
+  212: {"mnf": "i16 Pro Max+", "plt": 2, "total_installs": 25}
+  213: {"mnf": "Ragentek", "plt": 2, "total_installs": 25}
+  214: {"mnf": "Crosscall", "plt": 2, "total_installs": 24}
+  215: {"mnf": "G-Tab", "plt": 2, "total_installs": 24}
+  216: {"mnf": "P-UP Co .,LTD", "plt": 2, "total_installs": 24}
+  217: {"mnf": "S60III", "plt": 2, "total_installs": 24}
+  218: {"mnf": "Philips", "plt": 2, "total_installs": 23}
+  219: {"mnf": "BLACK_SHARK", "plt": 2, "total_installs": 23}
+  220: {"mnf": "SP", "plt": 2, "total_installs": 23}
+  221: {"mnf": "ACE France", "plt": 2, "total_installs": 23}
+  222: {"mnf": "HCE320", "plt": 2, "total_installs": 23}
+  223: {"mnf": "TechPulse FZCO", "plt": 2, "total_installs": 22}
+  224: {"mnf": "SOUTH", "plt": 2, "total_installs": 22}
+  225: {"mnf": "Kiddoboo", "plt": 2, "total_installs": 21}
+  226: {"mnf": "LAVA", "plt": 2, "total_installs": 21}
+  227: {"mnf": "RAVOZ", "plt": 2, "total_installs": 21}
+  228: {"mnf": "Tab 17 Pro Max", "plt": 2, "total_installs": 21}
+  229: {"mnf": "Hisense", "plt": 2, "total_installs": 20}
+  230: {"mnf": "LT", "plt": 2, "total_installs": 20}
+  231: {"mnf": "mPTech", "plt": 2, "total_installs": 19}
+  232: {"mnf": "U8 Ultra", "plt": 2, "total_installs": 19}
+  233: {"mnf": "Tab_G17Pro", "plt": 2, "total_installs": 19}
+  234: {"mnf": "FISE", "plt": 2, "total_installs": 19}
+  235: {"mnf": "panco", "plt": 2, "total_installs": 19}
+  236: {"mnf": "Microsoft", "plt": 2, "total_installs": 19}
+  237: {"mnf": "DOYDA", "plt": 2, "total_installs": 19}
+  238: {"mnf": "Alldocube", "plt": 2, "total_installs": 18}
+  239: {"mnf": "PRITOM", "plt": 2, "total_installs": 18}
+  240: {"mnf": "Deploy PVT LTD", "plt": 2, "total_installs": 18}
+  241: {"mnf": "JIMI", "plt": 2, "total_installs": 18}
+  242: {"mnf": "Redfox", "plt": 2, "total_installs": 18}
+  243: {"mnf": "Kinstone", "plt": 2, "total_installs": 17}
+  244: {"mnf": "bnd", "plt": 2, "total_installs": 17}
+  245: {"mnf": "stack", "plt": 2, "total_installs": 17}
+  246: {"mnf": "Everpad", "plt": 2, "total_installs": 17}
+  247: {"mnf": "mid", "plt": 2, "total_installs": 17}
+  248: {"mnf": "A-gold", "plt": 2, "total_installs": 16}
+  249: {"mnf": "Amazon", "plt": 2, "total_installs": 16}
+  250: {"mnf": "KINGZONE", "plt": 2, "total_installs": 16}
+  251: {"mnf": "Turk Telekom", "plt": 2, "total_installs": 16}
+  252: {"mnf": "REDLINE", "plt": 2, "total_installs": 15}
+  253: {"mnf": "ZEED", "plt": 2, "total_installs": 15}
+  254: {"mnf": "Palm", "plt": 2, "total_installs": 15}
+  255: {"mnf": "X60i", "plt": 2, "total_installs": 15}
+  256: {"mnf": "along", "plt": 2, "total_installs": 15}
+  257: {"mnf": "CALUS", "plt": 2, "total_installs": 15}
+  258: {"mnf": "MODIO", "plt": 2, "total_installs": 15}
+  259: {"mnf": "RENSO", "plt": 2, "total_installs": 15}
+  260: {"mnf": "EFIX", "plt": 2, "total_installs": 15}
+  261: {"mnf": "17_Pro_Max", "plt": 2, "total_installs": 14}
+  262: {"mnf": "SUNMI", "plt": 2, "total_installs": 14}
+  263: {"mnf": "Swipe", "plt": 2, "total_installs": 13}
+  264: {"mnf": "rockchip", "plt": 2, "total_installs": 13}
+  265: {"mnf": "MEIZU", "plt": 2, "total_installs": 13}
+  266: {"mnf": "A24 ULTRA", "plt": 2, "total_installs": 13}
+  267: {"mnf": "Extreme", "plt": 2, "total_installs": 13}
+  268: {"mnf": "IMG", "plt": 2, "total_installs": 13}
+  269: {"mnf": "AirTab", "plt": 2, "total_installs": 13}
+  270: {"mnf": "isafemobile", "plt": 2, "total_installs": 12}
+  271: {"mnf": "Cypher", "plt": 2, "total_installs": 12}
+  272: {"mnf": "Verox", "plt": 2, "total_installs": 12}
+  273: {"mnf": "REDTONE", "plt": 2, "total_installs": 12}
+  274: {"mnf": "Topomap", "plt": 2, "total_installs": 12}
+  275: {"mnf": "16_Pro_max", "plt": 2, "total_installs": 12}
+  276: {"mnf": "duubee", "plt": 2, "total_installs": 12}
+  277: {"mnf": "Logicom", "plt": 2, "total_installs": 12}
+  278: {"mnf": "17Pro_max", "plt": 2, "total_installs": 11}
+  279: {"mnf": "Razer", "plt": 2, "total_installs": 11}
+  280: {"mnf": "IKU", "plt": 2, "total_installs": 11}
+  281: {"mnf": "AIPLUS", "plt": 2, "total_installs": 11}
+  282: {"mnf": "W&O", "plt": 2, "total_installs": 11}
+  283: {"mnf": "ZOOMSMART", "plt": 2, "total_installs": 11}
+  284: {"mnf": "PDG", "plt": 2, "total_installs": 11}
+  285: {"mnf": "Greatwall", "plt": 2, "total_installs": 11}
+  286: {"mnf": "Ytab", "plt": 2, "total_installs": 11}
+  287: {"mnf": "S25_Pro_Max", "plt": 2, "total_installs": 11}
+  288: {"mnf": "Cellcom", "plt": 2, "total_installs": 11}
+  289: {"mnf": "LT_mobile", "plt": 2, "total_installs": 11}
+  290: {"mnf": "SE Max", "plt": 2, "total_installs": 11}
+  291: {"mnf": "Cidea", "plt": 2, "total_installs": 11}
+  292: {"mnf": "ONPAD", "plt": 2, "total_installs": 10}
+  293: {"mnf": "ComNav", "plt": 2, "total_installs": 10}
+  294: {"mnf": "hulkbuster", "plt": 2, "total_installs": 10}
+  295: {"mnf": "F-Plus", "plt": 2, "total_installs": 10}
+  296: {"mnf": "Edanix", "plt": 2, "total_installs": 10}
+  297: {"mnf": "Digiland", "plt": 2, "total_installs": 10}
+  298: {"mnf": "Amlogic", "plt": 2, "total_installs": 10}
+  299: {"mnf": "KYOCERA", "plt": 2, "total_installs": 10}
+  300: {"mnf": "Renso", "plt": 2, "total_installs": 10}
+  301: {"mnf": "Galaxy_S10_Ultra", "plt": 2, "total_installs": 10}
+  302: {"mnf": "OALE", "plt": 2, "total_installs": 10}
+  303: {"mnf": "H10", "plt": 2, "total_installs": 10}
+  304: {"mnf": "Reekoo", "plt": 2, "total_installs": 10}
+  305: {"mnf": "LOGICOM", "plt": 2, "total_installs": 10}
+  306: {"mnf": "CRELANDER", "plt": 2, "total_installs": 10}
+  307: {"mnf": "M99", "plt": 2, "total_installs": 10}
+  308: {"mnf": "magcomm", "plt": 2, "total_installs": 9}
+  309: {"mnf": "Huawei", "plt": 2, "total_installs": 9}
+  310: {"mnf": "CHAINWAY", "plt": 2, "total_installs": 9}
+  311: {"mnf": "VERTU INTERNATIONAL CORPORATION LIMITED", "plt": 2, "total_installs": 9}
+  312: {"mnf": "CORN", "plt": 2, "total_installs": 9}
+  313: {"mnf": "YYXT55", "plt": 2, "total_installs": 9}
+  314: {"mnf": "iKU", "plt": 2, "total_installs": 9}
+  315: {"mnf": "SAMSUNG", "plt": 2, "total_installs": 9}
+  316: {"mnf": "TABWEE", "plt": 2, "total_installs": 9}
+  317: {"mnf": "hena", "plt": 2, "total_installs": 9}
+  318: {"mnf": "A20", "plt": 2, "total_installs": 9}
+  319: {"mnf": "M3Mobile", "plt": 2, "total_installs": 9}
+  320: {"mnf": "WINNOVO", "plt": 2, "total_installs": 9}
+  321: {"mnf": "KATWIK", "plt": 2, "total_installs": 9}
+  322: {"mnf": "KENSHI", "plt": 2, "total_installs": 9}
+  323: {"mnf": "LYOTECH_LABS", "plt": 2, "total_installs": 9}
+  324: {"mnf": "Cyrus", "plt": 2, "total_installs": 9}
+  325: {"mnf": "blackberry", "plt": 2, "total_installs": 9}
+  326: {"mnf": "manufacturer", "plt": 2, "total_installs": 9}
+  327: {"mnf": "i-Tab_pro_Max_plus", "plt": 2, "total_installs": 8}
+  328: {"mnf": "I17 Pro MAX", "plt": 2, "total_installs": 8}
+  329: {"mnf": "XGODY", "plt": 2, "total_installs": 8}
+  330: {"mnf": "LUNA", "plt": 2, "total_installs": 8}
+  331: {"mnf": "E-HAUTE", "plt": 2, "total_installs": 8}
+  332: {"mnf": "INOI Limited", "plt": 2, "total_installs": 8}
+  333: {"mnf": "Emporia Telecom GmbH & Co. KG", "plt": 2, "total_installs": 8}
+  334: {"mnf": "MC5G", "plt": 2, "total_installs": 8}
+  335: {"mnf": "Sparx", "plt": 2, "total_installs": 8}
+  336: {"mnf": "GEOElectron", "plt": 2, "total_installs": 8}
+  337: {"mnf": "Geomate", "plt": 2, "total_installs": 8}
+  338: {"mnf": "INOI_Limited", "plt": 2, "total_installs": 8}
+  339: {"mnf": "TP-LINK", "plt": 2, "total_installs": 8}
+  340: {"mnf": "teksun", "plt": 2, "total_installs": 8}
+  341: {"mnf": "benco", "plt": 2, "total_installs": 8}
+  342: {"mnf": "KTE", "plt": 2, "total_installs": 8}
+  343: {"mnf": "ATOZEE", "plt": 2, "total_installs": 8}
+  344: {"mnf": "Thomson", "plt": 2, "total_installs": 7}
+  345: {"mnf": "PG999", "plt": 2, "total_installs": 7}
+  346: {"mnf": "FreeYond", "plt": 2, "total_installs": 7}
+  347: {"mnf": "SONY", "plt": 2, "total_installs": 7}
+  348: {"mnf": "Volla", "plt": 2, "total_installs": 7}
+  349: {"mnf": "ViMASS", "plt": 2, "total_installs": 7}
+  350: {"mnf": "Tab 17 Air", "plt": 2, "total_installs": 7}
+  351: {"mnf": "ROG", "plt": 2, "total_installs": 7}
+  352: {"mnf": "Smart_Products_Connection_SA", "plt": 2, "total_installs": 7}
+  353: {"mnf": "Pepperl+Fuchs GmbH", "plt": 2, "total_installs": 7}
+  354: {"mnf": "ONYX", "plt": 2, "total_installs": 7}
+  355: {"mnf": "UXD", "plt": 2, "total_installs": 7}
+  356: {"mnf": "LAGENIO", "plt": 2, "total_installs": 7}
+  357: {"mnf": "i-PLUS", "plt": 2, "total_installs": 7}
+  358: {"mnf": "VILLAON", "plt": 2, "total_installs": 7}
+  359: {"mnf": "A16 Pro", "plt": 2, "total_installs": 7}
+  360: {"mnf": "Pad Air 16", "plt": 2, "total_installs": 6}
+  361: {"mnf": "RugGear", "plt": 2, "total_installs": 6}
+  362: {"mnf": "S25 Ultra+", "plt": 2, "total_installs": 6}
+  363: {"mnf": "ONVO", "plt": 2, "total_installs": 6}
+  364: {"mnf": "Multilaser", "plt": 2, "total_installs": 6}
+  365: {"mnf": "16ProMax", "plt": 2, "total_installs": 6}
+  366: {"mnf": "S24 Ultra", "plt": 2, "total_installs": 6}
+  367: {"mnf": "TAB 15 Ultra", "plt": 2, "total_installs": 6}
+  368: {"mnf": "Tianyi", "plt": 2, "total_installs": 6}
+  369: {"mnf": "MobiWire", "plt": 2, "total_installs": 6}
+  370: {"mnf": "Haidiko", "plt": 2, "total_installs": 6}
+  371: {"mnf": "fluo", "plt": 2, "total_installs": 6}
+  372: {"mnf": "i17 Pro Max", "plt": 2, "total_installs": 6}
+  373: {"mnf": "BlackShark", "plt": 2, "total_installs": 6}
+  374: {"mnf": "FEONAL", "plt": 2, "total_installs": 6}
+  375: {"mnf": "Redmi", "plt": 2, "total_installs": 6}
+  376: {"mnf": "GENERAL_MOBILE", "plt": 2, "total_installs": 6}
+  377: {"mnf": "EN", "plt": 2, "total_installs": 6}
+  378: {"mnf": "Solana Mobile", "plt": 2, "total_installs": 6}
+  379: {"mnf": "CHUWI", "plt": 2, "total_installs": 6}
+  380: {"mnf": "GeneralMobile", "plt": 2, "total_installs": 6}
+  381: {"mnf": "sacmaci Tech", "plt": 2, "total_installs": 6}
+  382: {"mnf": "Premier Code (PRIVATE) LIMITED", "plt": 2, "total_installs": 6}
+  383: {"mnf": "Mobit Bilisim", "plt": 2, "total_installs": 6}
+  384: {"mnf": "DEPLOY PRIVATE LIMITED", "plt": 2, "total_installs": 6}
+  385: {"mnf": "koobee", "plt": 2, "total_installs": 5}
+  386: {"mnf": "KGTEL", "plt": 2, "total_installs": 5}
+  387: {"mnf": "CROSSCALL", "plt": 2, "total_installs": 5}
+  388: {"mnf": "ATMACA", "plt": 2, "total_installs": 5}
+  389: {"mnf": "Unistrong", "plt": 2, "total_installs": 5}
+  390: {"mnf": "Wileyfox", "plt": 2, "total_installs": 5}
+  391: {"mnf": "Freeyond", "plt": 2, "total_installs": 5}
+  392: {"mnf": "Telzeal", "plt": 2, "total_installs": 5}
+  393: {"mnf": "TIGERS", "plt": 2, "total_installs": 5}
+  394: {"mnf": "S410J", "plt": 2, "total_installs": 5}
+  395: {"mnf": "redbeat", "plt": 2, "total_installs": 5}
+  396: {"mnf": "Nubia", "plt": 2, "total_installs": 5}
+  397: {"mnf": "C5Mobile", "plt": 2, "total_installs": 5}
+  398: {"mnf": "PTAC", "plt": 2, "total_installs": 5}
+  399: {"mnf": "U24 Max", "plt": 2, "total_installs": 5}
+  400: {"mnf": "Pad 17 Max", "plt": 2, "total_installs": 5}
+  401: {"mnf": "FCNT", "plt": 2, "total_installs": 5}
+  402: {"mnf": "GM", "plt": 2, "total_installs": 5}
+  403: {"mnf": "SOTEN", "plt": 2, "total_installs": 5}
+  404: {"mnf": "Hammer", "plt": 2, "total_installs": 5}
+  405: {"mnf": "SPC", "plt": 2, "total_installs": 5}
+  406: {"mnf": "Jambo Technology", "plt": 2, "total_installs": 5}
+  407: {"mnf": "Maxwest", "plt": 2, "total_installs": 5}
+  408: {"mnf": "SEGO", "plt": 2, "total_installs": 5}
+  409: {"mnf": "ZUK", "plt": 2, "total_installs": 5}
+  410: {"mnf": "15 Ultra", "plt": 2, "total_installs": 4}
+  411: {"mnf": "Opel Mobile", "plt": 2, "total_installs": 4}
+  412: {"mnf": "LeMobile", "plt": 2, "total_installs": 4}
+  413: {"mnf": "WiseTech", "plt": 2, "total_installs": 4}
+  414: {"mnf": "ATID", "plt": 2, "total_installs": 4}
+  415: {"mnf": "MAZE_SPEED", "plt": 2, "total_installs": 4}
+  416: {"mnf": "LEFE", "plt": 2, "total_installs": 4}
+  417: {"mnf": "Droidlogic", "plt": 2, "total_installs": 4}
+  418: {"mnf": "ATMPC", "plt": 2, "total_installs": 4}
+  419: {"mnf": "Artel", "plt": 2, "total_installs": 4}
+  420: {"mnf": "Skyth", "plt": 2, "total_installs": 4}
+  421: {"mnf": "TK-E109GCM", "plt": 2, "total_installs": 4}
+  422: {"mnf": "Unitech", "plt": 2, "total_installs": 4}
+  423: {"mnf": "AOSP", "plt": 2, "total_installs": 4}
+  424: {"mnf": "HAFURY", "plt": 2, "total_installs": 4}
+  425: {"mnf": "VALE", "plt": 2, "total_installs": 4}
+  426: {"mnf": "Along", "plt": 2, "total_installs": 4}
+  427: {"mnf": "YUHO", "plt": 2, "total_installs": 4}
+  428: {"mnf": "SuperD", "plt": 2, "total_installs": 4}
+  429: {"mnf": "KAIDA", "plt": 2, "total_installs": 4}
+  430: {"mnf": "Genymobile", "plt": 2, "total_installs": 4}
+  431: {"mnf": "VIKUSHA", "plt": 2, "total_installs": 4}
+  432: {"mnf": "Microsoft Corporation", "plt": 2, "total_installs": 4}
+  433: {"mnf": "DM62", "plt": 2, "total_installs": 4}
+  434: {"mnf": "LEAGOO", "plt": 2, "total_installs": 4}
+  435: {"mnf": "ARCHOS", "plt": 2, "total_installs": 4}
+  436: {"mnf": "HK_Tab_10_ULTRA", "plt": 2, "total_installs": 4}
+  437: {"mnf": "Trimble Inc.", "plt": 2, "total_installs": 4}
+  438: {"mnf": "piranha", "plt": 2, "total_installs": 4}
+  439: {"mnf": "ulefone", "plt": 2, "total_installs": 4}
+  440: {"mnf": "PEAQ", "plt": 2, "total_installs": 4}
+  441: {"mnf": "lge", "plt": 2, "total_installs": 4}
+  442: {"mnf": "AEK", "plt": 2, "total_installs": 4}
+  443: {"mnf": "Movfast", "plt": 2, "total_installs": 4}
+  444: {"mnf": "Wind", "plt": 2, "total_installs": 4}
+  445: {"mnf": "ALLVIEW", "plt": 2, "total_installs": 4}
+  446: {"mnf": "SM5503", "plt": 2, "total_installs": 4}
+  447: {"mnf": "Nodizz", "plt": 2, "total_installs": 4}
+  448: {"mnf": "X-TIGI", "plt": 2, "total_installs": 4}
+  449: {"mnf": "GS_Pad_11_Pro", "plt": 2, "total_installs": 4}
+  450: {"mnf": "i-Tab-Flod", "plt": 2, "total_installs": 4}
+  451: {"mnf": "LUSH_MINT", "plt": 2, "total_installs": 4}
+  452: {"mnf": "SHENQIJIYUAN", "plt": 2, "total_installs": 3}
+  453: {"mnf": "INFINIX MOBILE LIMITED", "plt": 2, "total_installs": 3}
+  454: {"mnf": "LIANSHI", "plt": 2, "total_installs": 3}
+  455: {"mnf": "MOBODO", "plt": 2, "total_installs": 3}
+  456: {"mnf": "TYD", "plt": 2, "total_installs": 3}
+  457: {"mnf": "S10 Ultra", "plt": 2, "total_installs": 3}
+  458: {"mnf": "DEXP", "plt": 2, "total_installs": 3}
+  459: {"mnf": "Brightside", "plt": 2, "total_installs": 3}
+  460: {"mnf": "CIDEA", "plt": 2, "total_installs": 3}
+  461: {"mnf": "Opad14 pro Max", "plt": 2, "total_installs": 3}
+  462: {"mnf": "SUNNY", "plt": 2, "total_installs": 3}
+  463: {"mnf": "Hi-Target", "plt": 2, "total_installs": 3}
+  464: {"mnf": "Oyster_Labs", "plt": 2, "total_installs": 3}
+  465: {"mnf": "Corellium", "plt": 2, "total_installs": 3}
+  466: {"mnf": "Honeywell International inc", "plt": 2, "total_installs": 3}
+  467: {"mnf": "htc", "plt": 2, "total_installs": 3}
+  468: {"mnf": "SPRD", "plt": 2, "total_installs": 3}
+  469: {"mnf": "Deejoy", "plt": 2, "total_installs": 3}
+  470: {"mnf": "Tinno", "plt": 2, "total_installs": 3}
+  471: {"mnf": "S23 Ultra", "plt": 2, "total_installs": 3}
+  472: {"mnf": "Trecfone", "plt": 2, "total_installs": 3}
+  473: {"mnf": "BJ", "plt": 2, "total_installs": 3}
+  474: {"mnf": "iHunt", "plt": 2, "total_installs": 3}
+  475: {"mnf": "Honor", "plt": 2, "total_installs": 3}
+  476: {"mnf": "Smart Products Connection SA", "plt": 2, "total_installs": 3}
+  477: {"mnf": "Kruger_Matz", "plt": 2, "total_installs": 3}
+  478: {"mnf": "DW", "plt": 2, "total_installs": 3}
+  479: {"mnf": "preo", "plt": 2, "total_installs": 3}
+  480: {"mnf": "Coolpad", "plt": 2, "total_installs": 3}
+  481: {"mnf": "MVW13LL_A", "plt": 2, "total_installs": 3}
+  482: {"mnf": "GIONEE", "plt": 2, "total_installs": 3}
+  483: {"mnf": "Dgtec", "plt": 2, "total_installs": 3}
+  484: {"mnf": "G777", "plt": 2, "total_installs": 3}
+  485: {"mnf": "FUFFI", "plt": 2, "total_installs": 3}
+  486: {"mnf": "k-touch", "plt": 2, "total_installs": 3}
+  487: {"mnf": "Pad_6_Pro", "plt": 2, "total_installs": 3}
+  488: {"mnf": "SUGAR", "plt": 2, "total_installs": 3}
+  489: {"mnf": "TDTech", "plt": 2, "total_installs": 3}
+  490: {"mnf": "MTT", "plt": 2, "total_installs": 3}
+  491: {"mnf": "FROG", "plt": 2, "total_installs": 3}
+  492: {"mnf": "UROVO", "plt": 2, "total_installs": 3}
+  493: {"mnf": "SpovanVSN", "plt": 2, "total_installs": 3}
+  494: {"mnf": "BUNDY", "plt": 2, "total_installs": 3}
+  495: {"mnf": "XS18Pro", "plt": 2, "total_installs": 3}
+  496: {"mnf": "Archos", "plt": 2, "total_installs": 3}
+  497: {"mnf": "Pepperl+Fuchs SE", "plt": 2, "total_installs": 3}
+  498: {"mnf": "ZUUM", "plt": 2, "total_installs": 3}
+  499: {"mnf": "Kalley", "plt": 2, "total_installs": 3}
+  500: {"mnf": "ATOL", "plt": 2, "total_installs": 3}
+  501: {"mnf": "X-AGE", "plt": 2, "total_installs": 3}
+  502: {"mnf": "General_Mobile", "plt": 2, "total_installs": 3}
+  503: {"mnf": "Innovatech", "plt": 2, "total_installs": 3}
+  504: {"mnf": "starlight", "plt": 2, "total_installs": 3}
+  505: {"mnf": "HK26 Ultra+", "plt": 2, "total_installs": 3}
+  506: {"mnf": "BQru", "plt": 2, "total_installs": 3}
+  507: {"mnf": "S11 Ultra", "plt": 2, "total_installs": 3}
+  508: {"mnf": "BraveTechs", "plt": 2, "total_installs": 3}
+  509: {"mnf": "17Pro Max", "plt": 2, "total_installs": 3}
+  510: {"mnf": "SE Pro", "plt": 2, "total_installs": 3}
+  511: {"mnf": "Micromax", "plt": 2, "total_installs": 3}
+  512: {"mnf": "Telconn", "plt": 2, "total_installs": 3}
+  513: {"mnf": "TOSCIDO", "plt": 2, "total_installs": 3}
+  514: {"mnf": "PHILIPS", "plt": 2, "total_installs": 3}
+  515: {"mnf": "X-inova", "plt": 2, "total_installs": 3}
+  516: {"mnf": "ZS104", "plt": 2, "total_installs": 3}
+  517: {"mnf": "Camfone", "plt": 2, "total_installs": 3}
+  518: {"mnf": "C5-Mobile", "plt": 2, "total_installs": 3}
+  519: {"mnf": "Inter Sales A/S", "plt": 2, "total_installs": 3}
+  520: {"mnf": "HIKVISION", "plt": 2, "total_installs": 3}
+  521: {"mnf": "hope mobile", "plt": 2, "total_installs": 3}
+  522: {"mnf": "SNCOIA", "plt": 2, "total_installs": 3}
+  523: {"mnf": "TINNO", "plt": 2, "total_installs": 2}
+  524: {"mnf": "Estalky", "plt": 2, "total_installs": 2}
+  525: {"mnf": "Zebra", "plt": 2, "total_installs": 2}
+  526: {"mnf": "Masscom", "plt": 2, "total_installs": 2}
+  527: {"mnf": "helio", "plt": 2, "total_installs": 2}
+  528: {"mnf": "SUNMAX", "plt": 2, "total_installs": 2}
+  529: {"mnf": "Speedata", "plt": 2, "total_installs": 2}
+  530: {"mnf": "apple", "plt": 2, "total_installs": 2}
+  531: {"mnf": "THIRDWAVE", "plt": 2, "total_installs": 2}
+  532: {"mnf": "DT", "plt": 2, "total_installs": 2}
+  533: {"mnf": "Tab_G16", "plt": 2, "total_installs": 2}
+  534: {"mnf": "CALME", "plt": 2, "total_installs": 2}
+  535: {"mnf": "Jumper", "plt": 2, "total_installs": 2}
+  536: {"mnf": "WALTON", "plt": 2, "total_installs": 2}
+  537: {"mnf": "oneblue", "plt": 2, "total_installs": 2}
+  538: {"mnf": "TC", "plt": 2, "total_installs": 2}
+  539: {"mnf": "SPARK 40 Pro+", "plt": 2, "total_installs": 2}
+  540: {"mnf": "5G", "plt": 2, "total_installs": 2}
+  541: {"mnf": "unitech", "plt": 2, "total_installs": 2}
+  542: {"mnf": "iYOU", "plt": 2, "total_installs": 2}
+  543: {"mnf": "Syco", "plt": 2, "total_installs": 2}
+  544: {"mnf": "EVERPAD", "plt": 2, "total_installs": 2}
+  545: {"mnf": "Tab_G25", "plt": 2, "total_installs": 2}
+  546: {"mnf": "Sunny", "plt": 2, "total_installs": 2}
+  547: {"mnf": "17_Max", "plt": 2, "total_installs": 2}
+  548: {"mnf": "Sigma_mobile", "plt": 2, "total_installs": 2}
+  549: {"mnf": "Vortex", "plt": 2, "total_installs": 2}
+  550: {"mnf": "revoview", "plt": 2, "total_installs": 2}
+  551: {"mnf": "UniOne", "plt": 2, "total_installs": 2}
+  552: {"mnf": "hongyu", "plt": 2, "total_installs": 2}
+  553: {"mnf": "Opad 50 Art", "plt": 2, "total_installs": 2}
+  554: {"mnf": "Creator", "plt": 2, "total_installs": 2}
+  555: {"mnf": "Inrico", "plt": 2, "total_installs": 2}
+  556: {"mnf": "Kimfly", "plt": 2, "total_installs": 2}
+  557: {"mnf": "LeBest", "plt": 2, "total_installs": 2}
+  558: {"mnf": "TWZ", "plt": 2, "total_installs": 2}
+  559: {"mnf": "wtk", "plt": 2, "total_installs": 2}
+  560: {"mnf": "POSSAFE", "plt": 2, "total_installs": 2}
+  561: {"mnf": "SEUIC", "plt": 2, "total_installs": 2}
+  562: {"mnf": "XTR", "plt": 2, "total_installs": 2}
+  563: {"mnf": "Handheld", "plt": 2, "total_installs": 2}
+  564: {"mnf": "FPB_012", "plt": 2, "total_installs": 2}
+  565: {"mnf": "CL8", "plt": 2, "total_installs": 2}
+  566: {"mnf": "Bigme", "plt": 2, "total_installs": 2}
+  567: {"mnf": "iMACHINE", "plt": 2, "total_installs": 2}
+  568: {"mnf": "Yulong", "plt": 2, "total_installs": 2}
+  569: {"mnf": "DIGMA", "plt": 2, "total_installs": 2}
+  570: {"mnf": "JEPK", "plt": 2, "total_installs": 2}
+  571: {"mnf": "Vertu", "plt": 2, "total_installs": 2}
+  572: {"mnf": "CM8200plus", "plt": 2, "total_installs": 2}
+  573: {"mnf": "Liantong", "plt": 2, "total_installs": 2}
+  574: {"mnf": "leimin", "plt": 2, "total_installs": 2}
+  575: {"mnf": "M pad pro M4UItra", "plt": 2, "total_installs": 2}
+  576: {"mnf": "COLORROOM", "plt": 2, "total_installs": 2}
+  577: {"mnf": "W171", "plt": 2, "total_installs": 2}
+  578: {"mnf": "Bluebird", "plt": 2, "total_installs": 2}
+  579: {"mnf": "Pad 7 Pro", "plt": 2, "total_installs": 2}
+  580: {"mnf": "Teknosa", "plt": 2, "total_installs": 2}
+  581: {"mnf": "Skyworth", "plt": 2, "total_installs": 2}
+  582: {"mnf": "S13", "plt": 2, "total_installs": 2}
+  583: {"mnf": "reeko", "plt": 2, "total_installs": 2}
+  584: {"mnf": "TEM", "plt": 2, "total_installs": 2}
+  585: {"mnf": "FIGI", "plt": 2, "total_installs": 2}
+  586: {"mnf": "EL", "plt": 2, "total_installs": 2}
+  587: {"mnf": "Exceed", "plt": 2, "total_installs": 2}
+  588: {"mnf": "Motorola", "plt": 2, "total_installs": 2}
+  589: {"mnf": "vsmart", "plt": 2, "total_installs": 2}
+  590: {"mnf": "Trend_mobile", "plt": 2, "total_installs": 2}
+  591: {"mnf": "XPAD 20", "plt": 2, "total_installs": 2}
+  592: {"mnf": "IPMAX", "plt": 2, "total_installs": 2}
+  593: {"mnf": "Emdoor", "plt": 2, "total_installs": 2}
+  594: {"mnf": "Sony Ericsson", "plt": 2, "total_installs": 2}
+  595: {"mnf": "IDINO", "plt": 2, "total_installs": 2}
+  596: {"mnf": "XSD", "plt": 2, "total_installs": 2}
+  597: {"mnf": "R14", "plt": 2, "total_installs": 2}
+  598: {"mnf": "LeEco", "plt": 2, "total_installs": 2}
+  599: {"mnf": "PANASONIC", "plt": 2, "total_installs": 2}
+  600: {"mnf": "Positivo", "plt": 2, "total_installs": 2}
+  601: {"mnf": "ASRES", "plt": 2, "total_installs": 2}
+  602: {"mnf": "TablePC", "plt": 2, "total_installs": 2}
+  603: {"mnf": "vinko", "plt": 2, "total_installs": 2}
+  604: {"mnf": "CILICO", "plt": 2, "total_installs": 2}
+  605: {"mnf": "ATOUCH", "plt": 2, "total_installs": 2}
+  606: {"mnf": "weelikeit", "plt": 2, "total_installs": 2}
+  607: {"mnf": "U7", "plt": 2, "total_installs": 2}
+  608: {"mnf": "Foxda", "plt": 2, "total_installs": 2}
+  609: {"mnf": "onn", "plt": 2, "total_installs": 2}
+  610: {"mnf": "roco", "plt": 2, "total_installs": 2}
+  611: {"mnf": "AQUOS", "plt": 2, "total_installs": 2}
+  612: {"mnf": "ULTRON X-1", "plt": 2, "total_installs": 2}
+  613: {"mnf": "A17 Pro Max", "plt": 2, "total_installs": 2}
+  614: {"mnf": "Dialn", "plt": 2, "total_installs": 2}
+  615: {"mnf": "Symphony", "plt": 2, "total_installs": 2}
+  616: {"mnf": "Relndoo", "plt": 2, "total_installs": 2}
+  617: {"mnf": "Chitech", "plt": 2, "total_installs": 2}
+  618: {"mnf": "JET", "plt": 2, "total_installs": 2}
+  619: {"mnf": "Special W25", "plt": 2, "total_installs": 2}
+  620: {"mnf": "LOGIC", "plt": 2, "total_installs": 2}
+  621: {"mnf": "Google Phone", "plt": 2, "total_installs": 2}
+  622: {"mnf": "C20 Art Edition", "plt": 2, "total_installs": 2}
+  623: {"mnf": "Chainway", "plt": 2, "total_installs": 2}
+  624: {"mnf": "hoco.", "plt": 2, "total_installs": 2}
+  625: {"mnf": "AXPRO", "plt": 2, "total_installs": 2}
+  626: {"mnf": "Waydroid", "plt": 2, "total_installs": 2}
+  627: {"mnf": "POCKAM", "plt": 2, "total_installs": 2}
+  628: {"mnf": "Reeder P11", "plt": 2, "total_installs": 2}
+  629: {"mnf": "isafe", "plt": 2, "total_installs": 2}
+  630: {"mnf": "Softlogic", "plt": 2, "total_installs": 2}
+  631: {"mnf": "BYD AUTO", "plt": 2, "total_installs": 2}
+  632: {"mnf": "SenlinTech", "plt": 2, "total_installs": 2}
+  633: {"mnf": "HENA", "plt": 2, "total_installs": 2}
+  634: {"mnf": "GTEL", "plt": 2, "total_installs": 2}
+  635: {"mnf": "Prestigio", "plt": 2, "total_installs": 2}
+  636: {"mnf": "DJI", "plt": 2, "total_installs": 2}
+  637: {"mnf": "NUU", "plt": 2, "total_installs": 2}
+  638: {"mnf": "Olympia", "plt": 2, "total_installs": 2}
+  639: {"mnf": "M986-EEA", "plt": 2, "total_installs": 2}
+  640: {"mnf": "Techain", "plt": 2, "total_installs": 1}
+  641: {"mnf": "SSH Telecom (SMC PVT) LTD", "plt": 2, "total_installs": 1}
+  642: {"mnf": "S6", "plt": 2, "total_installs": 1}
+  643: {"mnf": "Earldom", "plt": 2, "total_installs": 1}
+  644: {"mnf": "HOT 30 Play+", "plt": 2, "total_installs": 1}
+  645: {"mnf": "S200 Pro", "plt": 2, "total_installs": 1}
+  646: {"mnf": "RED360", "plt": 2, "total_installs": 1}
+  647: {"mnf": "RIM", "plt": 2, "total_installs": 1}
+  648: {"mnf": "MINDEO", "plt": 2, "total_installs": 1}
+  649: {"mnf": "aiwa", "plt": 2, "total_installs": 1}
+  650: {"mnf": "YQSVAIOR", "plt": 2, "total_installs": 1}
+  651: {"mnf": "U25 Max", "plt": 2, "total_installs": 1}
+  652: {"mnf": "wotronics", "plt": 2, "total_installs": 1}
+  653: {"mnf": "RockChip", "plt": 2, "total_installs": 1}
+  654: {"mnf": "A19 Pro", "plt": 2, "total_installs": 1}
+  655: {"mnf": "ainol", "plt": 2, "total_installs": 1}
+  656: {"mnf": "TORIMA", "plt": 2, "total_installs": 1}
+  657: {"mnf": "VORTEX", "plt": 2, "total_installs": 1}
+  658: {"mnf": "ENERGIZER", "plt": 2, "total_installs": 1}
+  659: {"mnf": "Buddies", "plt": 2, "total_installs": 1}
+  660: {"mnf": "APPLLP 6 MAX", "plt": 2, "total_installs": 1}
+  661: {"mnf": "pura70", "plt": 2, "total_installs": 1}
+  662: {"mnf": "Pad_25_Ultra", "plt": 2, "total_installs": 1}
+  663: {"mnf": "Tab 17 Pro", "plt": 2, "total_installs": 1}
+  664: {"mnf": "Caxilysh", "plt": 2, "total_installs": 1}
+  665: {"mnf": "Opad18 Pro Ultra", "plt": 2, "total_installs": 1}
+  666: {"mnf": "ODYS", "plt": 2, "total_installs": 1}
+  667: {"mnf": "MG100", "plt": 2, "total_installs": 1}
+  668: {"mnf": "Harmony", "plt": 2, "total_installs": 1}
+  669: {"mnf": "H20", "plt": 2, "total_installs": 1}
+  670: {"mnf": "ADVAN", "plt": 2, "total_installs": 1}
+  671: {"mnf": "AYYA", "plt": 2, "total_installs": 1}
+  672: {"mnf": "amzn", "plt": 2, "total_installs": 1}
+  673: {"mnf": "Caltta", "plt": 2, "total_installs": 1}
+  674: {"mnf": "Nenmone", "plt": 2, "total_installs": 1}
+  675: {"mnf": "BS-W2403", "plt": 2, "total_installs": 1}
+  676: {"mnf": "V40", "plt": 2, "total_installs": 1}
+  677: {"mnf": "LESIA", "plt": 2, "total_installs": 1}
+  678: {"mnf": "HOT 50 Pro", "plt": 2, "total_installs": 1}
+  679: {"mnf": "Air Tab", "plt": 2, "total_installs": 1}
+  680: {"mnf": "Yandex", "plt": 2, "total_installs": 1}
+  681: {"mnf": "Mate 50", "plt": 2, "total_installs": 1}
+  682: {"mnf": "Rebecco", "plt": 2, "total_installs": 1}
+  683: {"mnf": "Stoneoim", "plt": 2, "total_installs": 1}
+  684: {"mnf": "NS-P10A8100", "plt": 2, "total_installs": 1}
+  685: {"mnf": "LUXURY TOUCH", "plt": 2, "total_installs": 1}
+  686: {"mnf": "S22", "plt": 2, "total_installs": 1}
+  687: {"mnf": "Shenzhen Along Electronics Co., Ltd.", "plt": 2, "total_installs": 1}
+  688: {"mnf": "Bird", "plt": 2, "total_installs": 1}
+  689: {"mnf": "Hena", "plt": 2, "total_installs": 1}
+  690: {"mnf": "VANWIN", "plt": 2, "total_installs": 1}
+  691: {"mnf": "Blackberry", "plt": 2, "total_installs": 1}
+  692: {"mnf": "Camon 30 Premier", "plt": 2, "total_installs": 1}
+  693: {"mnf": "Beafon", "plt": 2, "total_installs": 1}
+  694: {"mnf": "MEIIGOO", "plt": 2, "total_installs": 1}
+  695: {"mnf": "CONQUEST", "plt": 2, "total_installs": 1}
+  696: {"mnf": "RED", "plt": 2, "total_installs": 1}
+  697: {"mnf": "M13pro", "plt": 2, "total_installs": 1}
+  698: {"mnf": "17 Max", "plt": 2, "total_installs": 1}
+  699: {"mnf": "PEICHENG", "plt": 2, "total_installs": 1}
+  700: {"mnf": "M5", "plt": 2, "total_installs": 1}
+  701: {"mnf": "NOTE8", "plt": 2, "total_installs": 1}
+  702: {"mnf": "M3", "plt": 2, "total_installs": 1}
+  703: {"mnf": "Tab_G63", "plt": 2, "total_installs": 1}
+  704: {"mnf": "Mione", "plt": 2, "total_installs": 1}
+  705: {"mnf": "CPDEVICE", "plt": 2, "total_installs": 1}
+  706: {"mnf": "FYD", "plt": 2, "total_installs": 1}
+  707: {"mnf": "GOODTEL", "plt": 2, "total_installs": 1}
+  708: {"mnf": "i18 Pro Max", "plt": 2, "total_installs": 1}
+  709: {"mnf": "TS106", "plt": 2, "total_installs": 1}
+  710: {"mnf": "SHC30", "plt": 2, "total_installs": 1}
+  711: {"mnf": "Luckyroad", "plt": 2, "total_installs": 1}
+  712: {"mnf": "POCO", "plt": 2, "total_installs": 1}
+  713: {"mnf": "FUJITSU", "plt": 2, "total_installs": 1}
+  714: {"mnf": "SVITOO", "plt": 2, "total_installs": 1}
+  715: {"mnf": "CWOWDEFU", "plt": 2, "total_installs": 1}
+  716: {"mnf": "BLUEWORLD", "plt": 2, "total_installs": 1}
+  717: {"mnf": "umiio", "plt": 2, "total_installs": 1}
+  718: {"mnf": "Gtel", "plt": 2, "total_installs": 1}
+  719: {"mnf": "A20 PRO", "plt": 2, "total_installs": 1}
+  720: {"mnf": "Foxx Development Inc", "plt": 2, "total_installs": 1}
+  721: {"mnf": "Pad 55 Ultra", "plt": 2, "total_installs": 1}
+  722: {"mnf": "ZL20", "plt": 2, "total_installs": 1}
+  723: {"mnf": "Whitedeer", "plt": 2, "total_installs": 1}
+  724: {"mnf": "VOYYO", "plt": 2, "total_installs": 1}
+  725: {"mnf": "TPAD", "plt": 2, "total_installs": 1}
+  726: {"mnf": "XREAL", "plt": 2, "total_installs": 1}
+  727: {"mnf": "VISION", "plt": 2, "total_installs": 1}
+  728: {"mnf": "AX5084", "plt": 2, "total_installs": 1}
+  729: {"mnf": "GO europe GmbH", "plt": 2, "total_installs": 1}
+  730: {"mnf": "DBM", "plt": 2, "total_installs": 1}
+  731: {"mnf": "HIGRACE", "plt": 2, "total_installs": 1}
+  732: {"mnf": "Max Tel FZE", "plt": 2, "total_installs": 1}
+  733: {"mnf": "A10 Pro", "plt": 2, "total_installs": 1}
+  734: {"mnf": "NVIDIA", "plt": 2, "total_installs": 1}
+  735: {"mnf": "QSmart", "plt": 2, "total_installs": 1}
+  736: {"mnf": "GL-SWA4G", "plt": 2, "total_installs": 1}
+  737: {"mnf": "Oculus", "plt": 2, "total_installs": 1}
+  738: {"mnf": "ETELPREMIUM", "plt": 2, "total_installs": 1}
+  739: {"mnf": "Thuraya", "plt": 2, "total_installs": 1}
+  740: {"mnf": "W70", "plt": 2, "total_installs": 1}
+  741: {"mnf": "Premier", "plt": 2, "total_installs": 1}
+  742: {"mnf": "LandRover", "plt": 2, "total_installs": 1}
+  743: {"mnf": "Inventus", "plt": 2, "total_installs": 1}
+  744: {"mnf": "TELO", "plt": 2, "total_installs": 1}
+  745: {"mnf": "Athesi_professional", "plt": 2, "total_installs": 1}
+  746: {"mnf": "Vivax", "plt": 2, "total_installs": 1}
+  747: {"mnf": "Danew", "plt": 2, "total_installs": 1}
+  748: {"mnf": "COOL", "plt": 2, "total_installs": 1}
+  749: {"mnf": "WINMAX", "plt": 2, "total_installs": 1}
+  750: {"mnf": "P17 Pro Max", "plt": 2, "total_installs": 1}
+  751: {"mnf": "Ainuevo", "plt": 2, "total_installs": 1}
+  752: {"mnf": "WorkMate", "plt": 2, "total_installs": 1}
+  753: {"mnf": "Freeski", "plt": 2, "total_installs": 1}
+  754: {"mnf": "coosea", "plt": 2, "total_installs": 1}
+  755: {"mnf": "FSPLACE", "plt": 2, "total_installs": 1}
+  756: {"mnf": "i16 Pro Max", "plt": 2, "total_installs": 1}
+  757: {"mnf": "X6873", "plt": 2, "total_installs": 1}
+  758: {"mnf": "DCODE", "plt": 2, "total_installs": 1}
+  759: {"mnf": "Bell_Mobility", "plt": 2, "total_installs": 1}
+  760: {"mnf": "Expressluck", "plt": 2, "total_installs": 1}
+  761: {"mnf": "SM-G9880", "plt": 2, "total_installs": 1}
+  762: {"mnf": "Essential Products", "plt": 2, "total_installs": 1}
+  763: {"mnf": "MAXFONE", "plt": 2, "total_installs": 1}
+  764: {"mnf": "AC", "plt": 2, "total_installs": 1}
+  765: {"mnf": "HOMTOM", "plt": 2, "total_installs": 1}
+  766: {"mnf": "ALo", "plt": 2, "total_installs": 1}
+  767: {"mnf": "BRONDI", "plt": 2, "total_installs": 1}
+  768: {"mnf": "S17", "plt": 2, "total_installs": 1}
+  769: {"mnf": "SENCROM", "plt": 2, "total_installs": 1}
+  770: {"mnf": "S21 Ultra", "plt": 2, "total_installs": 1}
+  771: {"mnf": "BEST ZAMAN", "plt": 2, "total_installs": 1}
+  772: {"mnf": "Moorechip", "plt": 2, "total_installs": 1}
+  773: {"mnf": "topdevice", "plt": 2, "total_installs": 1}
+  774: {"mnf": "Pad Pro Q10", "plt": 2, "total_installs": 1}
+  775: {"mnf": "I14 Pro Max", "plt": 2, "total_installs": 1}
+  776: {"mnf": "oplus", "plt": 2, "total_installs": 1}
+  777: {"mnf": "X15 Pro", "plt": 2, "total_installs": 1}
+  778: {"mnf": "General luxe", "plt": 2, "total_installs": 1}
+  779: {"mnf": "UGRIHACH", "plt": 2, "total_installs": 1}
+  780: {"mnf": "SHUOWANG", "plt": 2, "total_installs": 1}
+  781: {"mnf": "CEPTER", "plt": 2, "total_installs": 1}
+  782: {"mnf": "ULTRA 35", "plt": 2, "total_installs": 1}
+  783: {"mnf": "iKKO", "plt": 2, "total_installs": 1}
+  784: {"mnf": "AB", "plt": 2, "total_installs": 1}
+  785: {"mnf": "G19", "plt": 2, "total_installs": 1}
+  786: {"mnf": "KEP", "plt": 2, "total_installs": 1}
+  787: {"mnf": "16SE", "plt": 2, "total_installs": 1}
+  788: {"mnf": "STYLO", "plt": 2, "total_installs": 1}
+  789: {"mnf": "4G", "plt": 2, "total_installs": 1}
+  790: {"mnf": "CAMON40 Pro", "plt": 2, "total_installs": 1}
+  791: {"mnf": "FiGi", "plt": 2, "total_installs": 1}
+  792: {"mnf": "D-Tech", "plt": 2, "total_installs": 1}
+  793: {"mnf": "InnJoo_Pro2", "plt": 2, "total_installs": 1}
+  794: {"mnf": "H18", "plt": 2, "total_installs": 1}
+  795: {"mnf": "XTOUCH", "plt": 2, "total_installs": 1}
+  796: {"mnf": "ALX", "plt": 2, "total_installs": 1}
+  797: {"mnf": "A15 Max", "plt": 2, "total_installs": 1}
+  798: {"mnf": "H2", "plt": 2, "total_installs": 1}
+  799: {"mnf": "Anbernic", "plt": 2, "total_installs": 1}
+  800: {"mnf": "HK17 Pro Max", "plt": 2, "total_installs": 1}
+  801: {"mnf": "TOP-1", "plt": 2, "total_installs": 1}
+  802: {"mnf": "16promax", "plt": 2, "total_installs": 1}
+  803: {"mnf": "XHPAD", "plt": 2, "total_installs": 1}
+  804: {"mnf": "LT_Mobile", "plt": 2, "total_installs": 1}
+  805: {"mnf": "CX", "plt": 2, "total_installs": 1}
+  806: {"mnf": "SELEKT BILGISAYAR LTD STI", "plt": 2, "total_installs": 1}
+  807: {"mnf": "Trapress.net/MYTPRO Dev.", "plt": 2, "total_installs": 1}
+  808: {"mnf": "iBrit", "plt": 2, "total_installs": 1}
+  809: {"mnf": "TRIDENT", "plt": 2, "total_installs": 1}
+  810: {"mnf": "Hisilicon", "plt": 2, "total_installs": 1}
+  811: {"mnf": "Bitech", "plt": 2, "total_installs": 1}
+  812: {"mnf": "NST", "plt": 2, "total_installs": 1}
+  813: {"mnf": "360", "plt": 2, "total_installs": 1}
+  814: {"mnf": "Game phone", "plt": 2, "total_installs": 1}
+  815: {"mnf": "SURVIVAL", "plt": 2, "total_installs": 1}
+  816: {"mnf": "SZQ", "plt": 2, "total_installs": 1}
+  817: {"mnf": "Pura 70 Ultra", "plt": 2, "total_installs": 1}
+  818: {"mnf": "hotpepper", "plt": 2, "total_installs": 1}
+  819: {"mnf": "condor", "plt": 2, "total_installs": 1}
+  820: {"mnf": "T3000", "plt": 2, "total_installs": 1}
+  821: {"mnf": "VIA_S10", "plt": 2, "total_installs": 1}
+  822: {"mnf": "PREMIER", "plt": 2, "total_installs": 1}
+  823: {"mnf": "Acepad", "plt": 2, "total_installs": 1}
+  824: {"mnf": "UniStrong", "plt": 2, "total_installs": 1}
+  825: {"mnf": "Cherrymobile", "plt": 2, "total_installs": 1}
+  826: {"mnf": "16 promax", "plt": 2, "total_installs": 1}
+  827: {"mnf": "Letv", "plt": 2, "total_installs": 1}
+  828: {"mnf": "ZUNYI", "plt": 2, "total_installs": 1}
+  829: {"mnf": "13 Pro", "plt": 2, "total_installs": 1}
+  830: {"mnf": "X50pro", "plt": 2, "total_installs": 1}
+  831: {"mnf": "BENEVE", "plt": 2, "total_installs": 1}
+  832: {"mnf": "T2000 Pro Max", "plt": 2, "total_installs": 1}
+  833: {"mnf": "Novacom", "plt": 2, "total_installs": 1}
+  834: {"mnf": "Shenzhen benton Technology Co., Ltd.", "plt": 2, "total_installs": 1}
+  835: {"mnf": "dumber", "plt": 2, "total_installs": 1}
+  836: {"mnf": "Discover", "plt": 2, "total_installs": 1}
+  837: {"mnf": "TElEFUNKEN", "plt": 2, "total_installs": 1}
+  838: {"mnf": "Aocwei", "plt": 2, "total_installs": 1}
+  839: {"mnf": "G-TiDE", "plt": 2, "total_installs": 1}
+  840: {"mnf": "Meize", "plt": 2, "total_installs": 1}
+  841: {"mnf": "FOXXD", "plt": 2, "total_installs": 1}
+  842: {"mnf": "TS102", "plt": 2, "total_installs": 1}
+  843: {"mnf": "Brava", "plt": 2, "total_installs": 1}
+  844: {"mnf": "Tyler Durden", "plt": 2, "total_installs": 1}
+  845: {"mnf": "CONCORD", "plt": 2, "total_installs": 1}
+  846: {"mnf": "Zuk", "plt": 2, "total_installs": 1}
+  847: {"mnf": "TYT", "plt": 2, "total_installs": 1}
+  848: {"mnf": "LUXURY_TOUCH", "plt": 2, "total_installs": 1}
+  849: {"mnf": "Pad6S_pro", "plt": 2, "total_installs": 1}
+  850: {"mnf": "Biegedy", "plt": 2, "total_installs": 1}
+  851: {"mnf": "DONGGUAN IPRODA", "plt": 2, "total_installs": 1}
+  852: {"mnf": "S9", "plt": 2, "total_installs": 1}
+  853: {"mnf": "MIUI", "plt": 2, "total_installs": 1}
+  854: {"mnf": "IRIS", "plt": 2, "total_installs": 1}
+  855: {"mnf": "Essentielb", "plt": 2, "total_installs": 1}
+  856: {"mnf": "Tcl", "plt": 2, "total_installs": 1}
+  857: {"mnf": "Pad_8s_Pro", "plt": 2, "total_installs": 1}
+  858: {"mnf": "Hot 50", "plt": 2, "total_installs": 1}
+  859: {"mnf": "PIRANHA", "plt": 2, "total_installs": 1}
+  860: {"mnf": "SPDA-PRO", "plt": 2, "total_installs": 1}
+  861: {"mnf": "VALE GmbH", "plt": 2, "total_installs": 1}
+  862: {"mnf": "XTab 10", "plt": 2, "total_installs": 1}
+  863: {"mnf": "S24 Ultra+", "plt": 2, "total_installs": 1}
+  864: {"mnf": "DIGMA_PRO", "plt": 2, "total_installs": 1}
+  865: {"mnf": "S30Pro", "plt": 2, "total_installs": 1}
+  866: {"mnf": "S25", "plt": 2, "total_installs": 1}
+  867: {"mnf": "bq", "plt": 2, "total_installs": 1}
+  868: {"mnf": "Vobis", "plt": 2, "total_installs": 1}
+  869: {"mnf": "HOLO", "plt": 2, "total_installs": 1}
+  870: {"mnf": "vivq", "plt": 2, "total_installs": 1}
+  871: {"mnf": "Y.Emre(qnttechh)", "plt": 2, "total_installs": 1}
+  872: {"mnf": "T1000 Pro Max", "plt": 2, "total_installs": 1}
+  873: {"mnf": "Juniper Systems", "plt": 2, "total_installs": 1}
+  874: {"mnf": "UNICOM VSENS", "plt": 2, "total_installs": 1}
+  875: {"mnf": "S10", "plt": 2, "total_installs": 1}
+  876: {"mnf": "Opad15 Pro Ultra", "plt": 2, "total_installs": 1}
+  877: {"mnf": "QUMAX", "plt": 2, "total_installs": 1}
+  878: {"mnf": "Jubiter", "plt": 2, "total_installs": 1}
+  879: {"mnf": "WELCOME", "plt": 2, "total_installs": 1}
+  880: {"mnf": "GC80", "plt": 2, "total_installs": 1}
+  881: {"mnf": "MBO", "plt": 2, "total_installs": 1}
+  882: {"mnf": "TELOSYSTEMS", "plt": 2, "total_installs": 1}
+  883: {"mnf": "ATILIM_UNiVERSiTESi", "plt": 2, "total_installs": 1}
+  884: {"mnf": "Trimble", "plt": 2, "total_installs": 1}
+  885: {"mnf": "bsk", "plt": 2, "total_installs": 1}
+  886: {"mnf": "ASTREX", "plt": 2, "total_installs": 1}
+  887: {"mnf": "AngelTech", "plt": 2, "total_installs": 1}
+  888: {"mnf": "pad6pro", "plt": 2, "total_installs": 1}
+  889: {"mnf": "AZW", "plt": 2, "total_installs": 1}
+  890: {"mnf": "thl", "plt": 2, "total_installs": 1}
+  891: {"mnf": "UNIWA", "plt": 2, "total_installs": 1}
+  892: {"mnf": "X6855", "plt": 2, "total_installs": 1}
+  893: {"mnf": "MULTIBOX", "plt": 2, "total_installs": 1}
+  894: {"mnf": "Techvision", "plt": 2, "total_installs": 1}
+  895: {"mnf": "ATAB7-0125", "plt": 2, "total_installs": 1}
+  896: {"mnf": "HOT 60 Pro+", "plt": 2, "total_installs": 1}
+  897: {"mnf": "M-HORSE", "plt": 2, "total_installs": 1}
+  898: {"mnf": "Uniscope", "plt": 2, "total_installs": 1}
+  899: {"mnf": "BDF", "plt": 2, "total_installs": 1}
+  900: {"mnf": "HIREMCO", "plt": 2, "total_installs": 1}
+  901: {"mnf": "YDW", "plt": 2, "total_installs": 1}
+  902: {"mnf": "K960", "plt": 2, "total_installs": 1}
+  903: {"mnf": "ZS103", "plt": 2, "total_installs": 1}
+  904: {"mnf": "Callsky", "plt": 2, "total_installs": 1}
+  905: {"mnf": "S-Tab1", "plt": 2, "total_installs": 1}
+  906: {"mnf": "KTC", "plt": 2, "total_installs": 1}
+  907: {"mnf": "MUJENYZ", "plt": 2, "total_installs": 1}
+  908: {"mnf": "JUSYEA", "plt": 2, "total_installs": 1}
+  909: {"mnf": "FASTWD", "plt": 2, "total_installs": 1}
+  910: {"mnf": "EagleSoar", "plt": 2, "total_installs": 1}
+  911: {"mnf": "deejoy", "plt": 2, "total_installs": 1}
+  912: {"mnf": "MLS", "plt": 2, "total_installs": 1}
+  913: {"mnf": "onno", "plt": 2, "total_installs": 1}
+  914: {"mnf": "I15 PRO MAX", "plt": 2, "total_installs": 1}
+  915: {"mnf": "Mobiwire", "plt": 2, "total_installs": 1}
+  916: {"mnf": "MOBIWIRE", "plt": 2, "total_installs": 1}
+  917: {"mnf": "RebotAi", "plt": 2, "total_installs": 1}
+  918: {"mnf": "PAGRAER", "plt": 2, "total_installs": 1}
+  919: {"mnf": "TECNOMASTER", "plt": 2, "total_installs": 1}
+  920: {"mnf": "A1", "plt": 2, "total_installs": 1}
+  921: {"mnf": "Stylo", "plt": 2, "total_installs": 1}
+  922: {"mnf": "Safaricom", "plt": 2, "total_installs": 1}
+  923: {"mnf": "TAGTech", "plt": 2, "total_installs": 1}
+  924: {"mnf": "HEATZ", "plt": 2, "total_installs": 1}
+  925: {"mnf": "DANEW", "plt": 2, "total_installs": 1}
+  926: {"mnf": "DM60", "plt": 2, "total_installs": 1}
+  927: {"mnf": "Bsnl", "plt": 2, "total_installs": 1}
+  928: {"mnf": "GREENLION", "plt": 2, "total_installs": 1}
+  929: {"mnf": "malata", "plt": 2, "total_installs": 1}
+  930: {"mnf": "BMXC", "plt": 2, "total_installs": 1}
+  931: {"mnf": "Cuiud", "plt": 2, "total_installs": 1}
+  932: {"mnf": "Teqtronix International", "plt": 2, "total_installs": 1}
+  933: {"mnf": "Crelander", "plt": 2, "total_installs": 1}
+  934: {"mnf": "A18", "plt": 2, "total_installs": 1}
+  935: {"mnf": "Hot40 Pro", "plt": 2, "total_installs": 1}
+  936: {"mnf": "myphone", "plt": 2, "total_installs": 1}
+  937: {"mnf": "MTK", "plt": 2, "total_installs": 1}
+  938: {"mnf": "Dcode Cygnal 3 Lite", "plt": 2, "total_installs": 1}
+  939: {"mnf": "Pad_7s_Pro", "plt": 2, "total_installs": 1}
+  940: {"mnf": "K110_EEA", "plt": 2, "total_installs": 1}
+  941: {"mnf": "Azom", "plt": 2, "total_installs": 1}
+  942: {"mnf": "DHI", "plt": 2, "total_installs": 1}
+  943: {"mnf": "ALK", "plt": 2, "total_installs": 1}
+  944: {"mnf": "TRIPLTEK", "plt": 2, "total_installs": 1}
+  945: {"mnf": "EXCON", "plt": 2, "total_installs": 1}
+  946: {"mnf": "QMobile", "plt": 2, "total_installs": 1}
+  947: {"mnf": "G532", "plt": 2, "total_installs": 1}
+  948: {"mnf": "16 Pro Max", "plt": 2, "total_installs": 1}
+  949: {"mnf": "X18", "plt": 2, "total_installs": 1}
+  950: {"mnf": "MOONDROP", "plt": 2, "total_installs": 1}
+  951: {"mnf": "BMAX", "plt": 2, "total_installs": 1}
+  952: {"mnf": "WATCH 19", "plt": 2, "total_installs": 1}
+  953: {"mnf": "15promax", "plt": 2, "total_installs": 1}
+  954: {"mnf": "Y13 Pro", "plt": 2, "total_installs": 1}
+  955: {"mnf": "LARVAND", "plt": 2, "total_installs": 1}
+  956: {"mnf": "UHANS", "plt": 2, "total_installs": 1}
+  957: {"mnf": "SHIFT", "plt": 2, "total_installs": 1}
+  958: {"mnf": "MINTT", "plt": 2, "total_installs": 1}
+  959: {"mnf": "LD", "plt": 2, "total_installs": 1}
+  960: {"mnf": "Sparx Note 12", "plt": 2, "total_installs": 1}
+  961: {"mnf": "X6886", "plt": 2, "total_installs": 1}
+  962: {"mnf": "Lumigon", "plt": 2, "total_installs": 1}
+  963: {"mnf": "E24", "plt": 2, "total_installs": 1}
+  964: {"mnf": "MediaTek", "plt": 2, "total_installs": 1}
+  965: {"mnf": "EACHPAI", "plt": 2, "total_installs": 1}
+  966: {"mnf": "IPRO", "plt": 2, "total_installs": 1}
+  967: {"mnf": "Expat", "plt": 2, "total_installs": 1}
+  968: {"mnf": "mediacom", "plt": 2, "total_installs": 1}
+  969: {"mnf": "Spark 10 Pro", "plt": 2, "total_installs": 1}
+  970: {"mnf": "SkyworthDigital", "plt": 2, "total_installs": 1}
+  971: {"mnf": "Andersson", "plt": 2, "total_installs": 1}
+  972: {"mnf": "Kozen", "plt": 2, "total_installs": 1}
+  973: {"mnf": "Rhino Mobility", "plt": 2, "total_installs": 1}
+  974: {"mnf": "EVERCOSS", "plt": 2, "total_installs": 1}
+  975: {"mnf": "VG52 PRO", "plt": 2, "total_installs": 1}

@@ -1,0 +1,32 @@
+{
+    "iceberg": {
+        "catalog_uri": "http://localhost:8181/api/catalog",
+        "warehouse": "poc_catalog",
+        "catalog_name": "poc_catalog",
+        "namespace": "hesabimstb",
+        "tables": ["events", "users", "installations"],
+        "credentials": "root:changeme",
+        "s3_endpoint": "http://localhost:9000",
+        "s3_region": "us-east-1",
+        "s3_access_key": "admin",
+        "s3_secret_key": "miniopassword"
+    },
+    "compaction": {
+        "poll_interval_secs": 30,
+        "minor_compaction_interval_secs": 300,
+        "major_compaction_interval_secs": 3600,
+        "delete_threshold_ratio": 0.15,
+        "download_concurrency": 8
+    },
+    "query": {
+        "max_concurrent_queries": 16,
+        "query_timeout_secs": 300,
+        "memory_limit": "12GB"
+    },
+    "server": {
+        "http_port": 8888,
+        "flight_port": 8815,
+        "ndjson_batch_size": 100,
+        "arrow_batch_size": 1024
+    }
+}

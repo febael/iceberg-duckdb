@@ -1,0 +1,5 @@
+{
+  "users": "file:/opt/flink-state/savepoints/savepoint-4e528c-06d44bc03368",
+  "installations": "file:/opt/flink-state/savepoints/savepoint-c77797-26611483524b",
+  "events": "file:/opt/flink-state/savepoints/savepoint-86b1fd-fc08e5011603"
+}

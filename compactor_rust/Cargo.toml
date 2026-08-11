@@ -1,0 +1,44 @@
+[package]
+name = "compactor"
+version = "0.1.0"
+edition = "2021"
+
+[[bin]]
+name = "compactor"
+path = "src/main.rs"
+
+[dependencies]
+# DuckDB embedded engine (bundled = no system libduckdb needed)
+duckdb = { version = "1", features = ["bundled"] }
+
+# Async runtime + HTTP server
+tokio = { version = "1", features = ["full"] }
+axum = { version = "0.7", features = ["json"] }
+
+# Arrow Flight (gRPC) server
+arrow-flight = "58"
+arrow = "58"
+tonic = "0.14"
+futures = "0.3"
+
+# HTTP client for Iceberg REST catalog + S3
+reqwest = { version = "0.12", features = ["json"] }
+
+# JSON
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+# CLI args
+clap = { version = "4", features = ["derive"] }
+
+# Error handling
+anyhow = "1"
+thiserror = "1"
+
+# Logging
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["fmt", "time"] }
+
+# Misc
+chrono = "0.4"
+regex = "1"

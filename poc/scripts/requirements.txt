@@ -1,0 +1,21 @@
+# bootstrap_iceberg.py and apply_retention.py (the only PyIceberg/pymongo/
+# pyarrow consumers) moved to java-tools/ -- see ARCHITECTURE.md §3. The
+# file producers only need duckdb itself; query_console.py additionally
+# needs pandas (and its numpy dependency) purely to format query results
+# via DuckDB's .fetchdf() -- DuckDB's actual query execution against the
+# Iceberg REST catalog stays fully native either way, this is just for
+# pretty-printing.
+#
+# Pinned >= 1.5.5, not just "latest": 1.5.0 through at least 1.5.1 crash
+# (SIGSEGV/SIGBUS, ~90% of runs) reading `installations` specifically --
+# confirmed via lldb to be inside the iceberg extension's
+# manifest_file::GetBounds, and confirmed to reproduce identically on both
+# this container's pinned duckdb and a local macOS arm64 CLI. `users` (same
+# upsert config, unpartitioned) was reliable throughout; `installations`
+# (PARTITIONED BY (plt)) was not -- see README.md's "Known limitations".
+# Empirically confirmed fixed on 1.5.5 (10/10 clean runs, both threads=1 and
+# default threading); not yet bisected to the exact point release that
+# fixed it, so don't casually downgrade below 1.5.5 without retesting.
+duckdb==1.5.5
+pandas==2.2.3
+numpy==2.1.3

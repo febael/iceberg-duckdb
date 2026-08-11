@@ -1,0 +1,506 @@
+name: dev-iceberg-poc
+
+x-mongo-data-mount: &mongo-data-mount
+  - ../mongo-dump:/data/mongo-dump:ro
+  # Read-only here too -- only `make-rehearsal-dataset` below writes to it.
+  # Point MONGO_DUMP_DIR/MONGO_STREAM_PATH/EVENTS_STREAM_PATH at this instead
+  # of /data/mongo-dump for a fast (~5%-size, few-minute) end-to-end
+  # rehearsal run instead of the full ~45-minute one -- see
+  # java-tools/.../MakeRehearsalDataset.java's class doc.
+  - ../mongo-dump-rehearsal:/data/mongo-dump-rehearsal:ro
+
+# ./staging is shared between the file producers (writers) and Flink
+# (reader) -- this replaces the Kafka hop the PoC used previously (see
+# ARCHITECTURE.md §2). It's a single literal line wherever it's needed
+# below rather than an anchor: YAML sequence anchors can't be spliced into
+# another list with `- *anchor` (that nests the whole resolved list as one
+# item, not a string) -- only usable as a direct `volumes: *anchor` value,
+# which is how mongo-data-mount is used for `bootstrap` below.
+
+services:
+
+  # --- Object storage (Iceberg warehouse) -----------------------------
+  minio:
+    image: minio/minio:latest
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    volumes:
+      - minio-data:/data
+    healthcheck:
+      test: ["CMD", "mc", "ready", "local"]
+      interval: 5s
+      retries: 10
+
+  mc:
+    image: minio/mc:latest
+    depends_on:
+      minio:
+        condition: service_healthy
+    entrypoint: >
+      /bin/sh -c "
+      mc alias set local http://minio:9000 ${MINIO_ROOT_USER} ${MINIO_ROOT_PASSWORD} &&
+      mc mb -p local/${MINIO_BUCKET} &&
+      echo 'bucket ready: ${MINIO_BUCKET}'
+      "
+
+  # --- Polaris's metastore (durable persistence for the catalog/table
+  # registrations Polaris tracks -- replaces the old POLARIS_PERSISTENCE_TYPE:
+  # in-memory, which discarded that state on every container restart, even a
+  # plain `docker compose stop`/`start` (see run.py's --stop/--resume module
+  # docstring, and ARCHITECTURE.md's "Persistence backend" section for the
+  # full history). Port 5432 is published so run.py's wait_for_tcp() -- which
+  # runs on the host, not in a container -- can probe it the same way it
+  # already does for Polaris/Flink. ---
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 5s
+      retries: 10
+
+  # --- One-off: bootstraps the Polaris realm + root principal credentials
+  # into Postgres. Must run once before `polaris` first connects to a fresh
+  # database. run.py runs this every startup rather than tracking whether
+  # it's needed -- NOT because the tool is a silent no-op against an
+  # already-bootstrapped realm (an earlier version of this comment claimed
+  # that, citing the admin-tool docs, but that's wrong in practice: it
+  # raises `IllegalArgumentException: ... already been bootstrapped ...
+  # please first purge the metastore` and exits non-zero instead). See
+  # run_polaris_bootstrap() in run.py, which runs this with check=False and
+  # specifically tolerates that one known error message rather than
+  # assuming any success/failure here is fine. Uses the official
+  # apache/polaris-admin-tool image, whose default build already bundles
+  # the Postgres JDBC driver -- no custom image build required. Not a
+  # compose-level `depends_on` of `polaris` (a non-profiled service
+  # depending on a profiled one is a known rough edge in Compose); run.py
+  # sequences bootstrap -> polaris explicitly instead, the same way it
+  # already sequences ensure-events-table.
+  polaris-bootstrap:
+    image: apache/polaris-admin-tool:latest
+    profiles: ["tools"]
+    environment:
+      POLARIS_PERSISTENCE_TYPE: relational-jdbc
+      QUARKUS_DATASOURCE_USERNAME: ${POSTGRES_USER}
+      QUARKUS_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD}
+      QUARKUS_DATASOURCE_JDBC_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB}
+    # Realm "POLARIS": Polaris's default single-realm name, matching what
+    # POLARIS_PRINCIPAL_CLIENT_ID/SECRET below already assume (see the old
+    # POLARIS_BOOTSTRAP_CREDENTIALS comment this replaces).
+    command: ["bootstrap", "-r", "POLARIS",
+               "-c", "POLARIS,${POLARIS_PRINCIPAL_CLIENT_ID},${POLARIS_PRINCIPAL_CLIENT_SECRET}"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  # --- Iceberg REST catalog --------------------------------------------
+  polaris:
+    image: apache/polaris:latest
+    ports:
+      - "8181:8181"   # catalog REST API
+      - "8182:8182"   # management API
+    environment:
+      AWS_REGION: ${AWS_REGION}
+      # Polaris itself talks to MinIO server-side (e.g. validating storage
+      # locations during CREATE TABLE), on top of the storageConfigInfo it
+      # vends to clients -- without its own credentials it hits the AWS SDK's
+      # default provider chain and fails with SdkClientException: Unable to
+      # load credentials from any of the providers in the chain. Every other
+      # service already gets these (see flink-jobmanager etc. below); Polaris
+      # was missed.
+      AWS_ACCESS_KEY_ID: ${MINIO_ROOT_USER}
+      AWS_SECRET_ACCESS_KEY: ${MINIO_ROOT_PASSWORD}
+      # Durable persistence via the postgres/polaris-bootstrap services
+      # above -- replaces POLARIS_PERSISTENCE_TYPE: in-memory. Root principal
+      # credentials are seeded once by polaris-bootstrap, not by the server
+      # itself on every startup, so POLARIS_BOOTSTRAP_CREDENTIALS (the
+      # in-memory-only self-bootstrap mechanism) is no longer set here.
+      POLARIS_PERSISTENCE_TYPE: relational-jdbc
+      QUARKUS_DATASOURCE_USERNAME: ${POSTGRES_USER}
+      QUARKUS_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD}
+      QUARKUS_DATASOURCE_JDBC_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB}
+      quarkus.otel.sdk.disabled: "true"
+    depends_on:
+      mc:
+        condition: service_completed_successfully
+      postgres:
+        condition: service_healthy
+
+  # --- Flink -------------------------------------------------------------
+  flink-jobmanager:
+    build: ./flink
+    hostname: flink-jobmanager
+    command: jobmanager
+    ports:
+      - "8081:8081"   # Flink UI
+    environment:
+      FLINK_PROPERTIES: |
+        jobmanager.rpc.address: flink-jobmanager
+        state.backend: hashmap
+        execution.checkpointing.interval: 60000
+        # file:// paths under here resolve inside the container -- backed by
+        # the ./flink-state bind mount below, which (being a bind mount, not
+        # a named volume) survives `docker compose stop`/`start` AND a full
+        # `down` (without `-v`) -- only deleting the host directory or
+        # `down -v` removes it. Needed for run.py --stop/--resume: without a
+        # durable savepoints dir, a stop-with-savepoint has nowhere to write
+        # that a later resumed job could read back from. (Polaris's catalog
+        # state has the same durability now too, via the postgres-data named
+        # volume -- see the postgres/polaris-bootstrap services above.)
+        state.checkpoints.dir: file:///opt/flink-state/checkpoints
+        state.savepoints.dir: file:///opt/flink-state/savepoints
+      # Static MinIO credentials for S3FileIO (iceberg-aws-bundle's default
+      # AWS SDK credential chain reads these env vars) -- Polaris only
+      # authenticates the *catalog* API; it doesn't vend storage credentials
+      # to clients in this setup, so every S3-touching container needs its
+      # own way to sign requests to MinIO.
+      AWS_ACCESS_KEY_ID: ${MINIO_ROOT_USER}
+      AWS_SECRET_ACCESS_KEY: ${MINIO_ROOT_PASSWORD}
+      AWS_REGION: ${AWS_REGION}
+    volumes:
+      - ./flink-sql:/opt/flink-sql:ro
+      # Rendered by run.py per-run (checkpoint interval substituted in) --
+      # see poc/scripts/run.py. Not committed; .gitkeep only.
+      - ./flink-sql-rendered:/opt/flink-sql-rendered
+      - ./staging:/staging
+      - ./flink-state:/opt/flink-state
+    depends_on:
+      - polaris
+      - minio
+
+  flink-taskmanager:
+    build: ./flink
+    hostname: flink-taskmanager
+    command: taskmanager
+    environment:
+      FLINK_PROPERTIES: |
+        jobmanager.rpc.address: flink-jobmanager
+        taskmanager.numberOfTaskSlots: 4
+        # Must match flink-jobmanager's state dirs -- checkpoint/savepoint
+        # data is written and read from task managers too, not just the JM.
+        state.checkpoints.dir: file:///opt/flink-state/checkpoints
+        state.savepoints.dir: file:///opt/flink-state/savepoints
+      AWS_ACCESS_KEY_ID: ${MINIO_ROOT_USER}
+      AWS_SECRET_ACCESS_KEY: ${MINIO_ROOT_PASSWORD}
+      AWS_REGION: ${AWS_REGION}
+    volumes:
+      - ./staging:/staging
+      - ./flink-state:/opt/flink-state
+    depends_on:
+      - flink-jobmanager
+
+  # --- One-off schema setup: events table (needs real hidden partitioning,
+  # which Flink's Iceberg DDL can't express) -----------------------------
+  # See flink-sql/02_create_tables.sql's comment and
+  # java-tools/.../EnsureEventsTable.java's class doc for the full story.
+  ensure-events-table:
+    build: ./java-tools
+    profiles: ["tools"]
+    environment:
+      TENANT_APP_KEY: ${TENANT_APP_KEY}
+      POLARIS_CATALOG_NAME: ${POLARIS_CATALOG_NAME}
+      POLARIS_PRINCIPAL_CLIENT_ID: ${POLARIS_PRINCIPAL_CLIENT_ID}
+      POLARIS_PRINCIPAL_CLIENT_SECRET: ${POLARIS_PRINCIPAL_CLIENT_SECRET}
+      AWS_ACCESS_KEY_ID: ${MINIO_ROOT_USER}
+      AWS_SECRET_ACCESS_KEY: ${MINIO_ROOT_PASSWORD}
+      AWS_REGION: ${AWS_REGION}
+    command: ["java", "-cp", "dev-iceberg-tools.jar", "com.netmera.iceberg.EnsureEventsTable"]
+    depends_on:
+      - polaris
+
+  # --- One-off cold-start loader (real Mongo dump -> Iceberg) ------------
+  # Java, not Python -- see ARCHITECTURE.md §3 and java-tools/pom.xml: this
+  # depends directly on iceberg-core (see java-tools/pom.xml -- pinned one
+  # minor version behind flink/Dockerfile's ICEBERG_VERSION on purpose,
+  # see that file for why), rather than PyIceberg's separately-pinned,
+  # laggier version of the same functionality.
+  bootstrap:
+    build: ./java-tools
+    profiles: ["tools"]
+    environment:
+      TENANT_APP_KEY: ${TENANT_APP_KEY}
+      # Unset by default -- falls back to /data/mongo-dump/<tenant> (see
+      # BootstrapIceberg.java). Set to /data/mongo-dump-rehearsal/<tenant>
+      # for a fast rehearsal run instead (see MakeRehearsalDataset.java).
+      MONGO_DUMP_DIR: ${MONGO_DUMP_DIR:-}
+      # Required by BootstrapIceberg.slotBucket(). MUST be the same N run.py
+      # renders into 04_cdc_ingest_users.sql -- see .env.example. Compose's .env
+      # is only used for ${VAR} interpolation and does NOT inject variables into
+      # containers, so without this line the bootstrap container never saw the
+      # variable at all and silently fell back to a hardcoded default; the two
+      # sides then agreed only by coincidence of equal defaults. Deliberately
+      # NOT given a `:-` fallback here: an unset value must fail loudly rather
+      # than quietly bucket the cold load differently from the CDC job.
+      USERS_SLOT_PARTITION_COUNT: ${USERS_SLOT_PARTITION_COUNT}
+      POLARIS_CATALOG_NAME: ${POLARIS_CATALOG_NAME}
+      POLARIS_PRINCIPAL_CLIENT_ID: ${POLARIS_PRINCIPAL_CLIENT_ID}
+      POLARIS_PRINCIPAL_CLIENT_SECRET: ${POLARIS_PRINCIPAL_CLIENT_SECRET}
+      MINIO_BUCKET: ${MINIO_BUCKET}
+      AWS_ACCESS_KEY_ID: ${MINIO_ROOT_USER}
+      AWS_SECRET_ACCESS_KEY: ${MINIO_ROOT_PASSWORD}
+      AWS_REGION: ${AWS_REGION}
+    volumes: *mongo-data-mount
+    # -Xmx12g: raised from 6g on measurement, not guesswork. At 6g the
+    # installations pass ran at ~5.5 min per 5M rows against users' ~1 min, and
+    # `docker stats` showed 6.531GiB RSS (i.e. the 6GiB heap pegged at its
+    # ceiling, plus non-heap) at 142% CPU -- ~42% above what a single-threaded
+    # parse-and-write loop should use, which is GC threads. Only ~2.3x of that
+    # gap is justified by the data: installation.bson.gz is 9.51GB / ~80M rows
+    # = 119 compressed bytes/row versus user.bson.gz's 3.97GB / ~77M rows = 52.
+    # The rest was collection overhead from buffering 5M of the wider records.
+    #
+    # This raises the ceiling; it does not fix the cause. BATCH_SIZE is welded
+    # to COMMIT_CHUNK_ROWS at 5,000,000, so peak heap scales with commit size
+    # and cannot be reduced without also committing 5x as often. Decoupling
+    # them (BATCH_SIZE ~1M for file/memory sizing, COMMIT_CHUNK_ROWS 5M for
+    # commit cadence) is the real fix and would cut peak memory ~5x.
+    #
+    # Prior reasoning, still independently valid: the
+    # RESTTableOperations.refresh() OOM this tool hit -- whose real fix was
+    # clearExistingData() dropping+recreating tables rather than leaving a
+    # bloated metadata.json around (see its class doc). No mem_limit is set on
+    # this container, so the JVM would otherwise default to 25% of whatever the
+    # Docker Desktop VM exposes -- worth pinning explicitly regardless.
+    #
+    # Headroom check before raising this further: the observed host limit was
+    # 23.43GiB, so 12g leaves ~11GiB for everything else (Flink, MinIO,
+    # Polaris, Postgres). Do not raise it past ~16g without re-checking.
+    command: ["java", "-Xmx12g", "-cp", "dev-iceberg-tools.jar", "com.netmera.iceberg.BootstrapIceberg"]
+    depends_on:
+      - polaris
+
+  # --- CDC replay (mongo-stream.jsonl -> staged files) --------------------
+  cdc-producer:
+    build: ./scripts
+    profiles: ["tools"]
+    environment:
+      # Point at /data/mongo-dump-rehearsal/<tenant>/mongo-stream.jsonl
+      # instead for a fast rehearsal run -- see the x-mongo-data-mount
+      # anchor's comment above and MakeRehearsalDataset.java's class doc.
+      MONGO_STREAM_PATH: ${MONGO_STREAM_PATH}
+      STAGING_DIR: /staging
+      SPEED: ${SPEED}
+    volumes:
+      - ../mongo-dump:/data/mongo-dump:ro
+      - ../mongo-dump-rehearsal:/data/mongo-dump-rehearsal:ro
+      - ./staging:/staging
+    command: ["python", "cdc_file_producer.py"]
+
+  # --- Events replay (user_events.json -> staged files) -------------------
+  events-producer:
+    build: ./scripts
+    profiles: ["tools"]
+    environment:
+      # Same rehearsal-dataset override as cdc-producer above.
+      EVENTS_STREAM_PATH: ${EVENTS_STREAM_PATH}
+      STAGING_DIR: /staging
+      SPEED: ${SPEED}
+    volumes:
+      - ../mongo-dump:/data/mongo-dump:ro
+      - ../mongo-dump-rehearsal:/data/mongo-dump-rehearsal:ro
+      - ./staging:/staging
+    command: ["python", "events_file_producer.py"]
+
+  # --- One-off: builds a small "rehearsal" copy of the mongodump fixture for
+  # fast end-to-end iteration (bootstrap + replay + ingest in a couple of
+  # minutes instead of ~45) -- see java-tools/.../MakeRehearsalDataset.java's
+  # class doc for the sampling strategy. Writes to ../mongo-dump-rehearsal
+  # (read-write here only -- every other service mounts it read-only, see
+  # the x-mongo-data-mount anchor above); never touches ../mongo-dump.
+  # Re-run any time to regenerate (e.g. after changing REHEARSAL_FRACTION).
+  make-rehearsal-dataset:
+    build: ./java-tools
+    profiles: ["tools"]
+    environment:
+      TENANT_APP_KEY: ${TENANT_APP_KEY}
+      REHEARSAL_FRACTION: ${REHEARSAL_FRACTION:-0.05}
+    volumes:
+      - ../mongo-dump:/data/mongo-dump:ro
+      - ../mongo-dump-rehearsal:/data/mongo-dump-rehearsal
+    command: ["java", "-cp", "dev-iceberg-tools.jar", "com.netmera.iceberg.MakeRehearsalDataset"]
+
+  # --- Events TTL (30-day rolling retention, run once/day) ----------------
+  # Java, not Python -- same reasoning as `bootstrap` above.
+  retention:
+    build: ./java-tools
+    profiles: ["tools"]
+    environment:
+      TENANT_APP_KEY: ${TENANT_APP_KEY}
+      POLARIS_CATALOG_NAME: ${POLARIS_CATALOG_NAME}
+      POLARIS_PRINCIPAL_CLIENT_ID: ${POLARIS_PRINCIPAL_CLIENT_ID}
+      POLARIS_PRINCIPAL_CLIENT_SECRET: ${POLARIS_PRINCIPAL_CLIENT_SECRET}
+      RETENTION_DAYS: ${RETENTION_DAYS}
+      SNAPSHOT_EXPIRE_AFTER_HOURS: ${SNAPSHOT_EXPIRE_AFTER_HOURS}
+      AWS_ACCESS_KEY_ID: ${MINIO_ROOT_USER}
+      AWS_SECRET_ACCESS_KEY: ${MINIO_ROOT_PASSWORD}
+      AWS_REGION: ${AWS_REGION}
+    # -Xmx4g: same defensive backstop as `bootstrap` above -- this also
+    # calls expireSnapshots()/refresh() against the same tables.
+    command: ["java", "-Xmx4g", "-cp", "dev-iceberg-tools.jar", "com.netmera.iceberg.ApplyRetention"]
+    depends_on:
+      - polaris
+
+  # --- Compaction (all three tables -- users/installations merge-on-read,
+  # events append-only; events ALSO keeps its separate 30-day TTL sweep via
+  # `retention` above -- that's row-level retention, this is small-file
+  # compaction, two different concerns) -------------------------------------
+  # NOT under the `tools` profile like the one-shot jobs above: this is a
+  # long-running daemon (java-tools/.../CompactTable.java's class doc
+  # explains why -- it watches for new snapshots as a proxy for "a Flink
+  # checkpoint just landed" and can't be a cron-style one-shot invocation).
+  # Own opt-in `compaction` profile instead: `docker compose --profile
+  # compaction up -d`. Three services, not one parameterized by a runtime
+  # arg, so `docker compose logs` and restart/scale semantics stay
+  # per-table -- matches how `ensure-events-table`/`bootstrap`/`retention`
+  # above are already one service per concern rather than one generic
+  # runner.
+  compact-users:
+    build: ./java-tools
+    profiles: ["compaction"]
+    restart: unless-stopped
+    environment:
+      TENANT_APP_KEY: ${TENANT_APP_KEY}
+      COMPACT_TABLE_NAME: users
+      POLARIS_CATALOG_NAME: ${POLARIS_CATALOG_NAME}
+      POLARIS_PRINCIPAL_CLIENT_ID: ${POLARIS_PRINCIPAL_CLIENT_ID}
+      POLARIS_PRINCIPAL_CLIENT_SECRET: ${POLARIS_PRINCIPAL_CLIENT_SECRET}
+      CHECKPOINT_INTERVAL_SECONDS: ${CHECKPOINT_INTERVAL_SECONDS}
+      COMPACTION_SAFETY_MARGIN_SECONDS: ${COMPACTION_SAFETY_MARGIN_SECONDS}
+      COMPACTION_MIN_INPUT_FILES: ${COMPACTION_MIN_INPUT_FILES}
+      COMPACTION_SUBGROUP_TARGET_BYTES: ${COMPACTION_SUBGROUP_TARGET_BYTES}
+      COMPACTION_TARGET_FILE_SIZE_BYTES: ${COMPACTION_TARGET_FILE_SIZE_BYTES}
+      COMPACTION_ENFORCE_TIME_BOX: ${COMPACTION_ENFORCE_TIME_BOX}
+      COMPACTION_READ_RETRY_ATTEMPTS: ${COMPACTION_READ_RETRY_ATTEMPTS}
+      # Set to true by `run.py --compaction flink`: the daemon then skips all data
+      # rewriting and only unlinks dangling delete files, which Flink's maintenance
+      # framework cannot do. Defaults false so a manual `docker compose --profile
+      # compaction up -d` still gets the full standalone compactor.
+      COMPACTION_SWEEP_ONLY: ${COMPACTION_SWEEP_ONLY:-false}
+      # threshold (default) = worst-file-count first. dirtiest = rank by delete
+      # pressure and rewrite only the single worst partition per pass, re-ranking
+      # after each. Set by `run.py --compaction dirtiest`.
+      COMPACTION_STRATEGY: ${COMPACTION_STRATEGY:-threshold}
+      AWS_ACCESS_KEY_ID: ${MINIO_ROOT_USER}
+      AWS_SECRET_ACCESS_KEY: ${MINIO_ROOT_PASSWORD}
+      AWS_REGION: ${AWS_REGION}
+    command: ["java", "-Xmx2g", "-cp", "dev-iceberg-tools.jar", "com.netmera.iceberg.CompactTable"]
+    depends_on:
+      - polaris
+
+  compact-installations:
+    build: ./java-tools
+    profiles: ["compaction"]
+    restart: unless-stopped
+    environment:
+      TENANT_APP_KEY: ${TENANT_APP_KEY}
+      COMPACT_TABLE_NAME: installations
+      POLARIS_CATALOG_NAME: ${POLARIS_CATALOG_NAME}
+      POLARIS_PRINCIPAL_CLIENT_ID: ${POLARIS_PRINCIPAL_CLIENT_ID}
+      POLARIS_PRINCIPAL_CLIENT_SECRET: ${POLARIS_PRINCIPAL_CLIENT_SECRET}
+      CHECKPOINT_INTERVAL_SECONDS: ${CHECKPOINT_INTERVAL_SECONDS}
+      COMPACTION_SAFETY_MARGIN_SECONDS: ${COMPACTION_SAFETY_MARGIN_SECONDS}
+      COMPACTION_MIN_INPUT_FILES: ${COMPACTION_MIN_INPUT_FILES}
+      COMPACTION_SUBGROUP_TARGET_BYTES: ${COMPACTION_SUBGROUP_TARGET_BYTES}
+      COMPACTION_TARGET_FILE_SIZE_BYTES: ${COMPACTION_TARGET_FILE_SIZE_BYTES}
+      COMPACTION_ENFORCE_TIME_BOX: ${COMPACTION_ENFORCE_TIME_BOX}
+      COMPACTION_READ_RETRY_ATTEMPTS: ${COMPACTION_READ_RETRY_ATTEMPTS}
+      # Set to true by `run.py --compaction flink`: the daemon then skips all data
+      # rewriting and only unlinks dangling delete files, which Flink's maintenance
+      # framework cannot do. Defaults false so a manual `docker compose --profile
+      # compaction up -d` still gets the full standalone compactor.
+      COMPACTION_SWEEP_ONLY: ${COMPACTION_SWEEP_ONLY:-false}
+      # threshold (default) = worst-file-count first. dirtiest = rank by delete
+      # pressure and rewrite only the single worst partition per pass, re-ranking
+      # after each. Set by `run.py --compaction dirtiest`.
+      COMPACTION_STRATEGY: ${COMPACTION_STRATEGY:-threshold}
+      AWS_ACCESS_KEY_ID: ${MINIO_ROOT_USER}
+      AWS_SECRET_ACCESS_KEY: ${MINIO_ROOT_PASSWORD}
+      AWS_REGION: ${AWS_REGION}
+    command: ["java", "-Xmx2g", "-cp", "dev-iceberg-tools.jar", "com.netmera.iceberg.CompactTable"]
+    depends_on:
+      - polaris
+
+  # Append-only, so it's the simplest of the three -- no delete
+  # reconciliation, and closed (non-current-day) partitions are compacted far
+  # more eagerly since they'll never be written to again (see
+  # CompactTable.java's class doc). Only start this once events are actually
+  # flowing (`ensure-events-table` run + 06_ingest_events.sql's job live) --
+  # harmless but pointless to run against an empty/idle table otherwise.
+  compact-events:
+    build: ./java-tools
+    profiles: ["compaction"]
+    restart: unless-stopped
+    environment:
+      TENANT_APP_KEY: ${TENANT_APP_KEY}
+      COMPACT_TABLE_NAME: events
+      POLARIS_CATALOG_NAME: ${POLARIS_CATALOG_NAME}
+      POLARIS_PRINCIPAL_CLIENT_ID: ${POLARIS_PRINCIPAL_CLIENT_ID}
+      POLARIS_PRINCIPAL_CLIENT_SECRET: ${POLARIS_PRINCIPAL_CLIENT_SECRET}
+      CHECKPOINT_INTERVAL_SECONDS: ${CHECKPOINT_INTERVAL_SECONDS}
+      COMPACTION_SAFETY_MARGIN_SECONDS: ${COMPACTION_SAFETY_MARGIN_SECONDS}
+      COMPACTION_MIN_INPUT_FILES: ${COMPACTION_MIN_INPUT_FILES}
+      COMPACTION_SUBGROUP_TARGET_BYTES: ${COMPACTION_SUBGROUP_TARGET_BYTES}
+      COMPACTION_TARGET_FILE_SIZE_BYTES: ${COMPACTION_TARGET_FILE_SIZE_BYTES}
+      COMPACTION_ENFORCE_TIME_BOX: ${COMPACTION_ENFORCE_TIME_BOX}
+      COMPACTION_READ_RETRY_ATTEMPTS: ${COMPACTION_READ_RETRY_ATTEMPTS}
+      # Set to true by `run.py --compaction flink`: the daemon then skips all data
+      # rewriting and only unlinks dangling delete files, which Flink's maintenance
+      # framework cannot do. Defaults false so a manual `docker compose --profile
+      # compaction up -d` still gets the full standalone compactor.
+      COMPACTION_SWEEP_ONLY: ${COMPACTION_SWEEP_ONLY:-false}
+      # threshold (default) = worst-file-count first. dirtiest = rank by delete
+      # pressure and rewrite only the single worst partition per pass, re-ranking
+      # after each. Set by `run.py --compaction dirtiest`.
+      COMPACTION_STRATEGY: ${COMPACTION_STRATEGY:-threshold}
+      AWS_ACCESS_KEY_ID: ${MINIO_ROOT_USER}
+      AWS_SECRET_ACCESS_KEY: ${MINIO_ROOT_PASSWORD}
+      AWS_REGION: ${AWS_REGION}
+    command: ["java", "-Xmx2g", "-cp", "dev-iceberg-tools.jar", "com.netmera.iceberg.CompactTable"]
+    depends_on:
+      - polaris
+
+  # --- Ad hoc DuckDB query console ---------------------------------------
+  duckdb-console:
+    build: ./scripts
+    profiles: ["tools"]
+    environment:
+      TENANT_APP_KEY: ${TENANT_APP_KEY}
+      POLARIS_CATALOG_NAME: ${POLARIS_CATALOG_NAME}
+      POLARIS_PRINCIPAL_CLIENT_ID: ${POLARIS_PRINCIPAL_CLIENT_ID}
+      POLARIS_PRINCIPAL_CLIENT_SECRET: ${POLARIS_PRINCIPAL_CLIENT_SECRET}
+      AWS_ACCESS_KEY_ID: ${MINIO_ROOT_USER}
+      AWS_SECRET_ACCESS_KEY: ${MINIO_ROOT_PASSWORD}
+      AWS_REGION: ${AWS_REGION}
+      # bench_duckdb_replica.py opens data files as raw s3:// parquet paths
+      # rather than through iceberg_scan -- going through iceberg_scan would
+      # re-apply the very deletes that design exists to avoid. Raw reads need an
+      # S3 secret, and an S3 secret needs the endpoint; the Polaris secret
+      # covers catalog auth only.
+      MINIO_ENDPOINT: minio:9000
+    # Needed by bench_compaction.py, which writes its CSVs to /staging/bench so
+    # they survive the container. Without this mount the script runs fine, the
+    # samples appear to be written, and every one of them is destroyed by
+    # `run --rm` -- a silent total loss of a 15-minute measurement.
+    volumes:
+      - ./staging:/staging
+    stdin_open: true
+    tty: true
+    command: ["python", "query_console.py"]
+    depends_on:
+      - polaris
+
+volumes:
+  minio-data:
+  postgres-data:

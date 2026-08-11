@@ -1,0 +1,9 @@
+-- SUPERSEDED -- this PoC no longer uses Kafka as the ingestion transport.
+-- See flink-sql/03_create_file_sources.sql (filesystem connector, fed by
+-- scripts/cdc_file_producer.py and scripts/events_file_producer.py) and
+-- ARCHITECTURE.md §2 for why: this PoC replays a static capture rather than
+-- a live CDC source, so a message broker in the middle wasn't adding
+-- fidelity to anything actually under test.
+--
+-- This file is intentionally left as a pointer, not deleted, since the
+-- underlying storage doesn't allow removing it outright.

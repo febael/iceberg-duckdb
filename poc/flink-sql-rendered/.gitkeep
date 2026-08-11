@@ -1,0 +1,3 @@
+Rendered Flink SQL lands here at runtime (poc/scripts/run.py), with the
+checkpoint interval templated in. Nothing here is committed except this
+placeholder -- see poc/flink-sql/*.sql.template for the source templates.
