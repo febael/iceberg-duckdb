@@ -393,6 +393,7 @@ impl QueryEngine {
         client_id: &str,
         client_secret: &str,
         alias: &str,
+        region: &str,
     ) -> Result<()> {
         let conn = self.conn.lock().unwrap();
         // Matches the incantation in poc/scripts/query_console.py, which is
@@ -403,9 +404,18 @@ impl QueryEngine {
                 OAUTH2_SERVER_URI '{endpoint}/v1/oauth/tokens');"
         ))
         .map_err(|e| anyhow!("creating Polaris secret failed: {e}"))?;
+        // DEFAULT_REGION is required, not optional, and the error it prevents is
+        // raised at *query* time rather than at ATTACH: "No region was provided
+        // via the vended credentials, and no region could be found via
+        // environment variables". This PoC's Polaris does not vend storage
+        // credentials (see the PoC README's "No storage-credential vending"
+        // limitation), so nothing supplies a region unless it is passed here.
+        // Confirmed against the live stack: without it, ATTACH succeeds, zero
+        // tables resolve, and every query fails.
         conn.execute_batch(&format!(
             "ATTACH IF NOT EXISTS '{catalog_name}' AS {alias} (\
-                TYPE iceberg, ENDPOINT '{endpoint}', SECRET polaris_secret);"
+                TYPE iceberg, ENDPOINT '{endpoint}', SECRET polaris_secret, \
+                DEFAULT_REGION '{region}');"
         ))
         .map_err(|e| anyhow!("attaching Iceberg catalog failed: {e}"))?;
         Ok(())

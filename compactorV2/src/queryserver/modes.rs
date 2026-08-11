@@ -444,6 +444,7 @@ fn attach_catalog(
         client_id,
         client_secret,
         "tenant",
+        &service.iceberg.s3_region,
     )?;
 
     let namespace = qos.namespace_or(&service.iceberg.namespace);

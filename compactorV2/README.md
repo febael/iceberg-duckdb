@@ -9,9 +9,10 @@ programs with separate responsibilities and separate lifecycles.
 | `queryserver` | Serve SQL over what the compactor produced, **one tenant** | four modes, from one-shot to always-on |
 
 Neither `compactor/` (C++) nor `compactor_rust/` is touched or replaced. The
-version-directory layout is deliberately compatible, so a tree produced by
-`compactor_rust --strategy v3.2` can be served by this query server, which is
-how the monolith and the split are compared.
+version-directory layout is the same `vNNNNNM` / `current`-symlink scheme the
+V3.2 lineage uses, so the trees are structurally interchangeable (this is by
+construction, from the shared `partition.rs`; serving a
+`compactor_rust`-produced tree has not been run as an experiment).
 
 ```mermaid
 flowchart LR
@@ -244,10 +245,51 @@ tier is worse than not starting. Sync state (`.compactor_state.json`) takes the
 opposite policy: a corrupt file degrades to empty, since the only cost is one
 redundant manifest walk.
 
-## Three real bugs this implementation found and fixed
+## Measured on the real tenant (76.2M users)
 
-All three existed in the monolith's logic and are silent: none produces an
-error, all three produce wrong answers or lost data.
+Run against the live PoC stack (Polaris + MinIO from `poc/`, catalog reporting
+`total-records: 76203621`, 48 data files, 8.3 GiB of Parquet in MinIO). A real
+SYNC pulled 4.89 GB / 48 files across the 6 real `slot_bucket` partitions in
+82s, and MINOR merged them into 6 bases of ~817 MB each in 12.8s.
+
+**All four modes returned exactly 76,203,621**, matching the catalog and each
+other. That agreement is the headline: it is what makes the latency numbers
+below comparisons rather than coincidences.
+
+| Query | 1. one-shot views | 2. views | 3. tables | 4. S3 (no compactor) |
+|---|---|---|---|---|
+| `count(*)` | 22ms (cold) | — | — | 41ms |
+| `group by prf_rgn` + `count(distinct user_id)` | **2171ms** cold / 1989ms warm | 2020-3715ms | 3168-3913ms | **6782ms** |
+| point lookup by `user_id` | — | 250ms | **2ms** | — |
+| filtered `count(*)` (`prf_rgn='TR'`) | — | 89ms | 142ms | — |
+| startup | 42-105ms | 50ms | **44s** (6.3s load + indexes) | 168-229ms |
+| peak RSS spike (aggregation) | 4.68 GB | 5.02 GB | 2.25 GB (+9.4 GB resident) | 5.34 GB |
+| DuckDB peak (aggregation) | 4.68 GB | 5.03 GB | **20.0 GB (at the limit)** | 5.34 GB |
+| est. concurrent queries in 20GB | 4 | 4 | — | 3 |
+
+Five things worth reading off this, none of which was predictable from the spec:
+
+- **Compaction is worth 3.1x on the real aggregation** (2171ms local vs 6782ms straight through MinIO), which is precisely the comparison mode 4 exists to enable.
+- **A 76M-row `count(distinct)` spikes ~4.7 GB, so only 4 such tenants fit in 20GB.** That is the multi-tenant packing answer, and it is a very different number from the ~5000 concurrent queries a `count(*)` suggests. Sizing a fleet on the cheap query would be off by three orders of magnitude.
+- **RSS and DuckDB's own accounting agree to within 0.2%** on the view modes (4.68 GB vs 4.68 GB, 160 samples), which is the cross-check that makes either trustworthy.
+- **Mode 3 did not beat mode 2 on aggregations here; it lost.** Its DuckDB peak pinned the 20 GB limit exactly, i.e. it was already spilling, reproducing SPEC §6's "V4 with insufficient memory becomes slower than V3.2" at a *higher* limit than the spec measured. On this hardware, 76M rows in tables plus an aggregation does not fit in 20 GB.
+- **Mode 3 wins enormously where its indexes apply: 2ms vs 250ms on a point lookup, 125x.** So the tier choice is genuinely workload-dependent, not a straight ordering, which is the reason the modes are selectable rather than inferred.
+
+Reproducing it:
+
+```bash
+cd ../poc && python3 scripts/bring_up_catalog.py     # MinIO + Postgres + Polaris only, no Flink replay
+cd ../compactorV2
+./target/release/compactor   --config /path/to/config.json --client hesabimstb --once
+./target/release/queryserver --config /path/to/config.json --client hesabimstb \
+  --mode oneshot-local-views --no-rows --repeat 2 --sql "select count(*) from users"
+```
+
+## Four real bugs this implementation found and fixed
+
+The first three exist in the monolith's logic and are silent: none produces an
+error, all three produce wrong answers or lost data. The fourth was only
+reachable once a live Polaris was running.
 
 **1. Merge-on-read reconstruction was wrong twice.** The monolith unioned
 `base + delta` and anti-joined the delete keys. That double-counts every
@@ -281,6 +323,16 @@ pass, so hive partitioning is now an explicit `HivePartitioning` parameter:
 `Derive` for table-wide globs (which need it for pruning), `FilesOnly` for
 single-partition reads.
 
+**4. `ATTACH` without `DEFAULT_REGION` makes mode 4 unusable.** Found only once
+a live Polaris was available: the `ATTACH` succeeds, then *every query* fails
+with "No region was provided via the vended credentials, and no region could be
+found via environment variables". This PoC's Polaris does not vend storage
+credentials (a documented limitation in the PoC README), so nothing supplies a
+region unless it is passed explicitly. The failure is at query time, not attach
+time, which is why it survives any amount of testing that stops at "the catalog
+connected". Fixed by passing `iceberg.s3_region`; mode 4 then returns the
+correct 76,203,621.
+
 The reconstruction SQL is built by **one** function
 (`layout::merge_select_sql`) used by both the query server's views/tables and
 the compactor's MAJOR. That is not tidiness: if MAJOR merged rows by different
@@ -308,7 +360,9 @@ only exists while the query runs.
 
 ## Known gaps
 
-- **Mode 4 is unverified against a live catalog** in this environment (Polaris/MinIO were not running). It loads the `iceberg` extension, configures S3 and fails with a precise diagnostic naming the unreachable endpoint; the query path itself is untested end to end.
+- **`events` is untested with real data.** The live catalog's `events` table has no snapshots (the CDC replay was never run here), so the append-only path -- the one where a primary-key dedup would be actively wrong -- is covered only by unit tests and synthetic fixtures, not by 76M real rows like `users`.
+- **Real-data verification covered `users` only.** `installations` (77M rows, partitioned by `plt`) was left out to bound the download; nothing about it is expected to differ, but nothing about it was measured either.
+- **No delete files were exercised at real scale.** The catalog's current snapshot reports `total-delete-files: 0`, because the Flink CDC replay that generates equality deletes was not run. The delete-application and generation-gating logic is verified against synthetic fixtures with ground truth, not against real merge-on-read pressure -- which is the workload compaction exists for.
 - **`MAJOR` does not commit back to Iceberg.** It reorganizes local parquet only. The monolith's RECON phase was an unimplemented stub and was not carried forward; committing compaction results back to the catalog is the PoC's `CompactTable.java`, not this.
 - **No Arrow Flight server.** The HTTP API serves Arrow IPC via `Accept`, which covers the same wire format; a Flight endpoint would be additive.
 - **`peak_hours`/`query_schedule`/`common_filters` are recorded, not acted on** (SPEC §7 pre-warming, pre-sorting, tiered storage).
