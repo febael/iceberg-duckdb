@@ -328,6 +328,17 @@ reading happens *during* the query rather than after its buffers are freed). One
 `[query-metrics]` line per query, plus response headers and a concurrency
 estimate, answers "how many tenants fit on this box".
 
+That estimate is itself validated rather than assumed: running N query servers
+for N tenants and firing the same heavy query at all of them simultaneously,
+measured aggregate memory came to 0.98x the predicted `N x single-server spike`
+at 8M rows per tenant (0.87x at 8 tenants, 0.23x at small scale). The ratio is
+never above 1.0, so sizing a box on the estimate never over-subscribes it.
+
+The service also **cannot mutate the shared Iceberg table**: the monolith's
+commit path is not ported, so no method exists, and a test fails the build if one
+reappears. Confirmed against the live stack, whose snapshots and MinIO objects
+were byte-for-byte unchanged after every run in this session.
+
 Verified against the real tenant: all four modes return the catalog's own row
 counts exactly (76,203,621 users and 76,959,430 installations), and the targeting
 join across both is 3.4x faster on the compacted local copy than straight through

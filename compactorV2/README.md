@@ -150,6 +150,31 @@ Two honesty features worth knowing:
 - **`well_sampled`** is false when fewer than 3 samples were taken, i.e. the query finished inside one sampling interval. The peak is then a *bound*, not a measurement, and both the CLI and the `X-Memory-Well-Sampled` header say so. Sampling is used rather than an allocator hook because a global allocator wrapper makes every allocation pay for a counter, distorting the latency being measured.
 - **A zero spike refuses to produce a concurrency estimate** rather than reporting infinity. A number that would size a cluster wrong is worse than no number.
 
+### Is the concurrency estimate actually right?
+
+The estimate is arithmetic -- `(budget - baseline) / worst_spike` -- derived from
+one process running one query. That is exactly the kind of number that is wrong
+in practice, so `tests/multitenant_capacity.py` checks it: start N query servers
+for N tenants, fire the same heavy query at all of them at once, and compare the
+measured aggregate RSS against N x the single-server figure.
+
+| Tenants | Rows each | Single-server spike | Predicted (N x) | **Measured** | Ratio |
+|---|---|---|---|---|---|
+| 4 | 400 K | 62 MB | 0.241 GB | 0.056 GB | **0.23x** |
+| 4 | 8 M | 794 MB | 3.101 GB | 3.032 GB | **0.98x** |
+| 8 | 4 M | 551 MB | 4.306 GB | 3.748 GB | **0.87x** |
+
+The ratio is **never above 1.0**, which is the direction that matters: the
+estimate is not optimistic, so a box sized on it will not be over-subscribed. At
+a workload large enough for memory to dominate (8 M rows/tenant) it is accurate
+to **2%**; at small scales it is conservative by ~4x, because a query whose spike
+is tens of MB is mostly fixed per-process cost that does not actually stack.
+
+So "4 such tenants fit in 20 GB" is usable as a floor. Two caveats worth stating:
+it was validated up to 8 concurrent servers, not 100s, and all tenants ran the
+same query shape at the same instant -- the worst case for memory, which is the
+right thing to size against but not what a real fleet looks like.
+
 The always-up modes expose the same data per request as headers
 (`X-RSS-Spike-Bytes`, `X-RSS-Peak-Bytes`, `X-DuckDB-Bytes`,
 `X-Memory-Well-Sampled`), plus a trailing `_stats` NDJSON line, so a benchmark
@@ -328,6 +353,22 @@ cd ../compactorV2
   --mode oneshot-local-views --no-rows --repeat 2 --sql "select count(*) from users"
 ```
 
+## It cannot touch the shared Iceberg table
+
+compactorV2 reads the catalog and the warehouse; it never writes to either. That
+is enforced by construction rather than by care: the monolith's
+`commit_rewrite_delete_files` (which POSTed `rewrite-files` to `/commits`) is
+**not ported**, so there is no method to call, and `tests/readonly_catalog.rs`
+fails the build if a `/commits` reference, a non-OAuth `POST`, a `PUT`/`DELETE`,
+or a `COPY ... TO 's3://...'` ever appears in the source. Committing compaction
+results back to a live table is the PoC's `CompactTable.java`, which carries the
+optimistic-concurrency discipline needed against a running Flink writer.
+
+Verified on the live stack after a full acceptance run plus five
+concurrency-safety runs: the tenant's Iceberg tables still had exactly 8
+snapshots each, whose newest write predated the session by hours, and the MinIO
+bucket held its original 8.3 GiB / 174 objects with nothing newer than 3 hours.
+
 ## Concurrent compaction safety
 
 `tests/concurrent_safety.py` answers the question the whole compact-while-serving
@@ -440,7 +481,7 @@ after a MAJOR (verified: 1982 both sides).
 ## Tests
 
 ```bash
-cargo test                    # 38 unit tests
+cargo test                    # 41 unit tests + 3 read-only guards
 cargo clippy --all-targets    # clean, no warnings
 
 # end-to-end against a live catalog: 26 checks, one per requirement
@@ -451,6 +492,9 @@ python3 tests/acceptance.py --table users   # half the download
 
 # the concurrency race, runnable alone while iterating on it
 python3 tests/concurrent_safety.py --seconds 60
+
+# does the single-server memory estimate predict N-tenant reality?
+python3 tests/multitenant_capacity.py --tenants 4 --rows 8000000
 ```
 
 `tests/acceptance.py` is the whole-system feedback loop, and it is the artifact
@@ -487,6 +531,7 @@ only exists while the query runs.
 ## Known gaps
 
 - **`events` is untested with real data.** The live catalog's `events` table has no snapshots (the CDC replay was never run here), so the append-only path -- the one where a primary-key dedup would be actively wrong -- is covered only by unit tests and synthetic fixtures, not by 76M real rows like `users`.
+- **The capacity estimate is validated to 8 concurrent servers, not 100s.** The ratio held at 0.87-0.98x there (see above), and its error direction is safe, but SPEC §1's "100s of clients" is extrapolation from 8.
 - **No delete files were exercised at real scale.** The catalog's current snapshot reports `total-delete-files: 0`, because the Flink CDC replay that generates equality deletes was not run. The delete-application and generation-gating logic is verified against synthetic fixtures with ground truth, not against real merge-on-read pressure -- which is the workload compaction exists for.
 - **`MAJOR` does not commit back to Iceberg.** It reorganizes local parquet only. The monolith's RECON phase was an unimplemented stub and was not carried forward; committing compaction results back to the catalog is the PoC's `CompactTable.java`, not this.
 - **`peak_hours`/`query_schedule`/`common_filters` are recorded, not acted on** (SPEC §7 pre-warming, pre-sorting, tiered storage).

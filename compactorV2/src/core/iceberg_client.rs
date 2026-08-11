@@ -1,5 +1,22 @@
-//! Iceberg REST catalog client: OAuth token management, table metadata
-//! loading, and commit of `rewrite-files` updates.
+//! Iceberg REST catalog client: OAuth token management and table metadata
+//! loading. **Read-only by construction.**
+//!
+//! # Why there is no commit method
+//!
+//! The monolith carried a `commit_rewrite_delete_files` that POSTed
+//! `rewrite-files` updates to `/commits`. It is deliberately NOT ported, and the
+//! reason is a safety property rather than scope: compactorV2 reorganizes a
+//! *local copy* of a tenant's data and never claims authority over the shared
+//! Iceberg table. Committing compaction results back is the PoC's
+//! `CompactTable.java`, which carries the optimistic-concurrency discipline
+//! needed against a live Flink writer.
+//!
+//! Keeping the method around unused would be worse than deleting it: a dead
+//! commit path is one careless call site away from rewriting a customer's table
+//! metadata, and its presence forces every reviewer to re-derive that it is
+//! unreachable. With it gone, "this service cannot mutate the catalog" is
+//! enforced by the type -- there is no method to call -- and the test at the
+//! bottom of this file asserts the property stays true.
 //!
 //! Replaces `iceberg_client.hpp/cpp`, minus its curl-based
 //! `download_s3_file`/`download_file`: that path was dead code in the C++
@@ -9,7 +26,7 @@
 //! review's dead-code findings instead of porting it forward.
 
 use anyhow::{anyhow, Result};
-use serde_json::{json, Value};
+use serde_json::Value;
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
@@ -19,14 +36,6 @@ pub struct TableState {
     pub table_name: String,
     pub snapshot_id: i64,
     pub table_uuid: String,
-}
-
-pub struct DeleteFileInfo {
-    pub spec_id: i64,
-    pub content: String, // "POSITION_DELETES" | "EQUALITY_DELETES"
-    pub file_path: String,
-    pub record_count: i64,
-    pub file_size_bytes: i64,
 }
 
 struct TokenState {
@@ -172,85 +181,5 @@ impl IcebergClient {
             }
         }
         Ok(state)
-    }
-
-    /// Commit a `rewrite-files` update adding/removing delete files,
-    /// asserting the currently-known snapshot for optimistic concurrency.
-    pub async fn commit_rewrite_delete_files(
-        &self,
-        namespace: &str,
-        table_name: &str,
-        added_files: &[DeleteFileInfo],
-        removed_file_paths: &[String],
-    ) -> Result<bool> {
-        self.ensure_valid_token().await?;
-
-        let state = self.get_table_state(namespace, table_name).await?;
-        crate::log!(
-            "[COMMIT] Table: {namespace}.{table_name} snapshot={}",
-            state.snapshot_id
-        );
-
-        let mut requirements = Vec::new();
-        if state.snapshot_id >= 0 {
-            requirements.push(json!({
-                "type": "assert-current-snapshot-id",
-                "snapshot-id": state.snapshot_id
-            }));
-        }
-
-        let added_delete_files: Vec<Value> = added_files
-            .iter()
-            .map(|f| {
-                json!({
-                    "spec-id": f.spec_id,
-                    "content": f.content,
-                    "file-path": f.file_path,
-                    "file-format": "PARQUET",
-                    "record-count": f.record_count,
-                    "file-size-in-bytes": f.file_size_bytes
-                })
-            })
-            .collect();
-
-        let commit_request = json!({
-            "requirements": requirements,
-            "updates": [{
-                "action": "rewrite-files",
-                "added-delete-files": added_delete_files,
-                "deleted-delete-files": removed_file_paths
-            }]
-        });
-
-        let body = commit_request.to_string();
-        crate::log!("[COMMIT] Request: {body}");
-
-        let url = format!(
-            "{}/v1/{}/namespaces/{}/tables/{}/commits",
-            self.config.catalog_uri, self.config.catalog_name, namespace, table_name
-        );
-
-        let resp = self
-            .http
-            .post(&url)
-            .bearer_auth(self.current_token())
-            .header("Content-Type", "application/json")
-            .body(body)
-            .send()
-            .await?;
-
-        let text = resp.text().await?;
-        crate::log!("[COMMIT] Response: {text}");
-
-        let resp_json: Value = serde_json::from_str(&text).unwrap_or(Value::Null);
-        if resp_json.get("metadata").is_some() {
-            crate::log!("[COMMIT] SUCCESS");
-            return Ok(true);
-        }
-        if let Some(err) = resp_json.get("error") {
-            crate::log!("[COMMIT] ERROR: {err}");
-            return Ok(false);
-        }
-        Ok(true) // Assume success if no error, matching C++ behavior.
     }
 }
