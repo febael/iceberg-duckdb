@@ -270,6 +270,13 @@ the latency numbers below comparisons rather than coincidences.
 | DuckDB peak (aggregation) | 4.68 GB | 5.03 GB | **20.0 GB (at the limit)** | 5.34 GB |
 | est. concurrent queries in 20GB | 4 | 4 | — | 3 |
 
+`MAJOR` at real scale, measured by the acceptance run: a real Iceberg data file
+(1,033,937 rows, every key already present in base) staged back into `incoming/`,
+folded to a delta and merged, rewrote a **12,697,450-row partition in 4.7s
+(2.7M rows/sec)** and left the table's total at exactly 76,203,621. The count not
+moving is the assertion: a merge that failed to deduplicate would have grown it
+by ~1M.
+
 The query the whole architecture exists for -- a targeting join across both real
 tables (`installations` ⋈ `users`, filtered to `plt = 2`, `count(distinct iid)`
 by region) -- run through the compacted local copy and through raw Iceberg:
@@ -359,9 +366,34 @@ after a MAJOR (verified: 1982 both sides).
 ## Tests
 
 ```bash
-cargo test        # 38 unit tests
-cargo clippy --all-targets   # clean, no warnings
+cargo test                    # 38 unit tests
+cargo clippy --all-targets    # clean, no warnings
+
+# end-to-end against a live catalog: 26 checks, one per requirement
+cd ../poc && python3 scripts/bring_up_catalog.py
+cd ../compactorV2 && cargo build --release
+python3 tests/acceptance.py            # ~12.5 GB download, ~7 min
+python3 tests/acceptance.py --table users   # half the download
 ```
+
+`tests/acceptance.py` is the whole-system feedback loop, and it is the artifact
+to run before trusting any claim in this README. Ground truth is the Iceberg
+catalog's own `total-records`, read from Polaris over REST -- an external
+authority neither service can influence, which is what makes agreement
+meaningful. Every requirement maps to one `REQ-*` line with a verdict, and a
+requirement with no runnable check reports SKIP with the reason rather than
+passing quietly. Last run: **26 passed, 0 failed, 2 skipped**.
+
+It was written after the implementation and immediately found two things
+incremental testing had missed -- both bugs in the *checks*, which is its own
+lesson: `MAJOR` looked like it never ran (the first `--once` had already
+consumed the delta, so the second correctly did nothing), and the QoS
+round-trip looked broken (the check searched stderr, while `util::log` writes
+to stdout). It also turned two weak assertions into real ones: `REQ-RESUME` now
+verifies the persisted state accounts for all 123 files rather than just
+observing a zero download, and `REQ-SPLIT` now proves isolation by pointing the
+catalog and S3 at a dead port and confirming a local query still answers
+correctly.
 
 The interesting ones assert the properties above rather than restating the
 code: the two merge-on-read rules, that an absent file class is never globbed
