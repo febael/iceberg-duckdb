@@ -247,14 +247,17 @@ redundant manifest walk.
 
 ## Measured on the real tenant (76.2M users)
 
-Run against the live PoC stack (Polaris + MinIO from `poc/`, catalog reporting
-`total-records: 76203621`, 48 data files, 8.3 GiB of Parquet in MinIO). A real
-SYNC pulled 4.89 GB / 48 files across the 6 real `slot_bucket` partitions in
-82s, and MINOR merged them into 6 bases of ~817 MB each in 12.8s.
+Run against the live PoC stack (Polaris + MinIO from `poc/`, 8.3 GiB of Parquet
+in MinIO). Two real tables were synced and served:
 
-**All four modes returned exactly 76,203,621**, matching the catalog and each
-other. That agreement is the headline: it is what makes the latency numbers
-below comparisons rather than coincidences.
+| Table | Catalog rows | Files | Partitions | SYNC | MINOR |
+|---|---|---|---|---|---|
+| `users` | 76,203,621 | 48 | 6 (`slot_bucket`) | 4.89 GB in 82s | 6 bases, ~817 MB each, 12.8s |
+| `installations` | 76,959,430 | 75 | 9 (`plt`) | 7.64 GB in 77s | 9 bases, 10.6s |
+
+**Every mode returned exactly the catalog's own row count** for both tables
+(76,203,621 and 76,959,430). That agreement is the headline: it is what makes
+the latency numbers below comparisons rather than coincidences.
 
 | Query | 1. one-shot views | 2. views | 3. tables | 4. S3 (no compactor) |
 |---|---|---|---|---|
@@ -267,9 +270,21 @@ below comparisons rather than coincidences.
 | DuckDB peak (aggregation) | 4.68 GB | 5.03 GB | **20.0 GB (at the limit)** | 5.34 GB |
 | est. concurrent queries in 20GB | 4 | 4 | — | 3 |
 
+The query the whole architecture exists for -- a targeting join across both real
+tables (`installations` ⋈ `users`, filtered to `plt = 2`, `count(distinct iid)`
+by region) -- run through the compacted local copy and through raw Iceberg:
+
+| | 1. one-shot local views | 4. S3 (no compactor) |
+|---|---|---|
+| latency | **3005ms** | **10106ms** (3.4x) |
+| peak RSS spike | 5.06 GB | 6.55 GB |
+| DuckDB peak | 5.17 GB | 6.42 GB |
+| samples | 201 | 772 |
+| result | identical (22.0M TR / 91.7k DE / 46.9k SY / 32.8k US) | identical |
+
 Five things worth reading off this, none of which was predictable from the spec:
 
-- **Compaction is worth 3.1x on the real aggregation** (2171ms local vs 6782ms straight through MinIO), which is precisely the comparison mode 4 exists to enable.
+- **Compaction is worth 3.1-3.4x on real queries** (aggregation 2171ms vs 6782ms; targeting join 3005ms vs 10106ms), which is precisely the comparison mode 4 exists to enable. It also costs 1.5 GB less peak memory, so it buys concurrency as well as latency.
 - **A 76M-row `count(distinct)` spikes ~4.7 GB, so only 4 such tenants fit in 20GB.** That is the multi-tenant packing answer, and it is a very different number from the ~5000 concurrent queries a `count(*)` suggests. Sizing a fleet on the cheap query would be off by three orders of magnitude.
 - **RSS and DuckDB's own accounting agree to within 0.2%** on the view modes (4.68 GB vs 4.68 GB, 160 samples), which is the cross-check that makes either trustworthy.
 - **Mode 3 did not beat mode 2 on aggregations here; it lost.** Its DuckDB peak pinned the 20 GB limit exactly, i.e. it was already spilling, reproducing SPEC §6's "V4 with insufficient memory becomes slower than V3.2" at a *higher* limit than the spec measured. On this hardware, 76M rows in tables plus an aggregation does not fit in 20 GB.
@@ -361,7 +376,6 @@ only exists while the query runs.
 ## Known gaps
 
 - **`events` is untested with real data.** The live catalog's `events` table has no snapshots (the CDC replay was never run here), so the append-only path -- the one where a primary-key dedup would be actively wrong -- is covered only by unit tests and synthetic fixtures, not by 76M real rows like `users`.
-- **Real-data verification covered `users` only.** `installations` (77M rows, partitioned by `plt`) was left out to bound the download; nothing about it is expected to differ, but nothing about it was measured either.
 - **No delete files were exercised at real scale.** The catalog's current snapshot reports `total-delete-files: 0`, because the Flink CDC replay that generates equality deletes was not run. The delete-application and generation-gating logic is verified against synthetic fixtures with ground truth, not against real merge-on-read pressure -- which is the workload compaction exists for.
 - **`MAJOR` does not commit back to Iceberg.** It reorganizes local parquet only. The monolith's RECON phase was an unimplemented stub and was not carried forward; committing compaction results back to the catalog is the PoC's `CompactTable.java`, not this.
 - **No Arrow Flight server.** The HTTP API serves Arrow IPC via `Accept`, which covers the same wire format; a Flight endpoint would be additive.

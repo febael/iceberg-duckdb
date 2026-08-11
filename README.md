@@ -328,14 +328,22 @@ reading happens *during* the query rather than after its buffers are freed). One
 `[query-metrics]` line per query, plus response headers and a concurrency
 estimate, answers "how many tenants fit on this box".
 
-Implementing it surfaced three silent bugs inherited from the monolith's logic,
+Verified against the real tenant: all four modes return the catalog's own row
+counts exactly (76,203,621 users and 76,959,430 installations), and the targeting
+join across both is 3.4x faster on the compacted local copy than straight through
+MinIO (3005ms vs 10106ms) for a byte-identical answer.
+
+Implementing it surfaced four real bugs, three inherited from the monolith's logic,
 all now fixed and regression-tested: merge-on-read reconstruction double-counted
 updated rows and permanently deleted any key that was deleted then re-inserted;
 `MAJOR` silently dropped every base row because a relative symlink was computed
 against a non-canonicalized path (macOS `/tmp` → `/private/tmp`), leaving a link
 that resolved to nothing and was therefore invisible to `read_parquet`; and
 `hive_partitioning=true` on a single-partition path aborts DuckDB 1.5.5 with an
-assertion failure in its stats merge. Details in `compactorV2/README.md`.
+assertion failure in its stats merge. The fourth was only reachable with a live
+catalog: `ATTACH` without `DEFAULT_REGION` attaches successfully and then fails
+every query, because this Polaris does not vend storage credentials, which made
+the S3 mode entirely unusable. Details in `compactorV2/README.md`.
 
 Phased in the spec: split the monolith → multi-tenant QoS → scale-to-zero query
 servers (Knative/KEDA) → query-pattern profiling, predictive pre-warming, tiered
