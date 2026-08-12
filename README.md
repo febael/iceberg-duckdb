@@ -16,7 +16,7 @@ The repo has two halves:
 | **Ingestion PoC** | `poc/` | Can Flink keep three Iceberg tables current from a Mongo CDC stream, and can an engine query them live? |
 | **Serving / compaction** | `compactor/`, `compactor_rust/`, `compactorV2/` | Iceberg merge-on-read gets slow under continuous upserts. What compaction + serving design makes targeting queries fast again? |
 
-The simulation data lives in `mongo-dump/` and `mongo-dump-rehearsal/`.
+The simulation data lives in `mongo-dump/` and `mongo-dump-rehearsal/`. To have them in the project folder download and extract the big tarzipped file here : [Google Drive](https://drive.google.com/file/d/1gdlEPreFCeFqAdwO-f3gTEmRhiZYk9iw)
 
 ```mermaid
 flowchart LR
